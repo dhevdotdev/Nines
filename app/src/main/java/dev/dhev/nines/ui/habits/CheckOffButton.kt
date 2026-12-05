@@ -2,9 +2,7 @@ package dev.dhev.nines.ui.habits
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -69,9 +67,9 @@ fun CheckOffButton(
         targetValue = if (completed) 1f else 0f,
         animationSpec =
         if (completed) {
-            tween(durationMillis = 380, easing = FastOutSlowInEasing)
+            MaterialTheme.motionScheme.slowEffectsSpec()
         } else {
-            tween(durationMillis = 120)
+            MaterialTheme.motionScheme.fastEffectsSpec()
         },
         label = "checkDrawProgress",
     )

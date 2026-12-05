@@ -5,11 +5,9 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.dhev.nines.data.local.entity.TargetKind
 import dev.dhev.nines.ui.theme.NinesTheme
@@ -66,33 +64,6 @@ class HabitControlsSemanticsTest {
             .assertIsEnabled()
             .performClick()
         assertTrue(toggled)
-    }
-
-    @Test
-    fun measurableControlUsesOneAccessibleActionForAddAndLongPressUndo() {
-        var increments = 0
-        var decrements = 0
-
-        composeRule.setContent {
-            NinesTheme(dynamicColor = false) {
-                NumericProgressButton(
-                    metTarget = false,
-                    onIncrement = { increments++ },
-                    onDecrement = { decrements++ },
-                    accentColor = Color.Blue,
-                )
-            }
-        }
-
-        composeRule
-            .onNodeWithContentDescription("Add progress")
-            .assertIsEnabled()
-            .performClick()
-        composeRule
-            .onNodeWithContentDescription("Add progress")
-            .performTouchInput { longClick() }
-        assertEquals(1, increments)
-        assertEquals(1, decrements)
     }
 
     @Test

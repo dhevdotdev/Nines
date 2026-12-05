@@ -2,9 +2,10 @@ package dev.dhev.nines.ui.onboarding
 
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,23 +14,30 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,14 +45,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.graphics.shapes.RoundedPolygon
+import dev.dhev.nines.ui.habits.DrawnCheckmark
+import dev.dhev.nines.ui.habits.ScoreBloom
+import dev.dhev.nines.ui.habits.ScoreBloomStyle
+import dev.dhev.nines.ui.theme.Spacing
+import dev.dhev.nines.ui.theme.tabular
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -68,6 +83,7 @@ private val pages =
         OnboardingPage("Ready when you are", "Create your first habit and start building your own signal."),
     )
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun OnboardingScreen(
     onComplete: () -> Unit,
@@ -90,47 +106,38 @@ fun OnboardingScreen(
         modifier = modifier,
         topBar = {
             Row(
-                modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = Spacing.default, vertical = Spacing.medium),
                 horizontalArrangement = Arrangement.End,
             ) { TextButton(onClick = onExit) { Text("Skip") } }
         },
         bottomBar = {
-            Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    "${currentPage + 1} of ${pages.size}",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    repeat(pages.size) { page ->
-                        Box(
-                            Modifier
-                                .size(width = if (page == currentPage) 24.dp else 8.dp, height = 8.dp)
-                                .background(
-                                    if (page ==
-                                        currentPage
-                                    ) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.surfaceVariant
-                                    },
-                                    RoundedCornerShape(4.dp),
-                                ).semantics { contentDescription = "Onboarding page ${page + 1}" },
+            Column(
+                Modifier.fillMaxWidth().navigationBarsPadding().padding(Spacing.large),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                PageDots(count = pages.size, current = currentPage)
+                Spacer(Modifier.height(Spacing.large))
+                val isLast = currentPage == pages.lastIndex
+                Button(
+                    onClick = {
+                        if (isLast) onComplete() else scope.launch { pagerState.animateScrollToPage(currentPage + 1) }
+                    },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = ButtonDefaults.MediumContainerHeight),
+                    shapes = ButtonDefaults.shapesFor(ButtonDefaults.MediumContainerHeight),
+                    contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MediumContainerHeight),
+                ) {
+                    if (isLast) {
+                        Icon(
+                            Icons.Filled.PlayArrow,
+                            contentDescription = null,
+                            modifier = Modifier.size(ButtonDefaults.iconSizeFor(ButtonDefaults.MediumContainerHeight)),
                         )
+                        Spacer(Modifier.width(Spacing.small))
                     }
-                }
-                Spacer(Modifier.height(16.dp))
-                if (currentPage == pages.lastIndex) {
-                    Button(onClick = onComplete, modifier = Modifier.fillMaxWidth()) {
-                        Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                        Spacer(Modifier.size(8.dp))
-                        Text("Get started")
-                    }
-                } else {
-                    Button(
-                        onClick = { scope.launch { pagerState.animateScrollToPage(currentPage + 1) } },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) { Text("Next") }
+                    Text(
+                        if (isLast) "Get started" else "Next",
+                        style = ButtonDefaults.textStyleFor(ButtonDefaults.MediumContainerHeight),
+                    )
                 }
             }
         },
@@ -138,7 +145,7 @@ fun OnboardingScreen(
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize().padding(padding)) { page ->
             val content = pages[page]
             Column(
-                Modifier.fillMaxSize().padding(horizontal = 28.dp),
+                Modifier.fillMaxSize().padding(horizontal = Spacing.extraLarge),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
@@ -146,9 +153,9 @@ fun OnboardingScreen(
                     page = page,
                     isCurrent = pagerState.currentPage == page,
                 )
-                Spacer(Modifier.height(32.dp))
-                Text(content.title, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(Spacing.extraLarge))
+                Text(content.title, style = MaterialTheme.typography.headlineMediumEmphasized, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(Spacing.medium))
                 Text(
                     content.body,
                     style = MaterialTheme.typography.bodyLarge,
@@ -216,6 +223,8 @@ private suspend fun playSignalMotion(
     }
 }
 
+/** A habit's bloom filling toward 90%: the app's identity, introduced as the first thing you see. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun RoutineArt(
     primary: Color,
@@ -225,58 +234,37 @@ private fun RoutineArt(
     second: Float,
     accent: Float,
 ) {
-    Box(Modifier.fillMaxSize()) {
-        Box(
+    val colors = MaterialTheme.colorScheme
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        ScoreBloom(
+            progress = if (first > 0f) ROUTINE_SCORE else 0f,
+            color = primary,
+            trackColor = colors.primaryContainer,
+            badgeColor = colors.primaryContainer,
+            style = ScoreBloomStyle.Hero,
+            modifier =
             Modifier
-                .offset((28f - (1f - first) * 50f).dp, (38f - (1f - first) * 72f).dp)
+                .size(224.dp)
                 .graphicsLayer {
-                    rotationZ =
-                        (1f - first) * -55f
-                }.size(78.dp)
-                .background(tertiary, CircleShape),
-        )
-        Box(
-            Modifier
-                .offset((170f + (1f - second) * 92f).dp, (44f - (1f - second) * 18f).dp)
-                .graphicsLayer {
-                    rotationZ =
-                        (1f - second) * 70f
-                }.size(64.dp)
-                .background(secondary, RoundedCornerShape(32.dp)),
-        )
-        Box(
-            Modifier
-                .offset(
-                    (54f - (1f - second) * 70f).dp,
-                    (120f + (1f - second) * 66f).dp,
-                ).size(172.dp, 14.dp)
-                .rotate(-18f - (1f - second) * 42f)
-                .background(primary, RoundedCornerShape(7.dp)),
-        )
-        Row(
-            Modifier.align(Alignment.BottomCenter).padding(bottom = 34.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    val scale = 0.6f + 0.4f * first
+                    scaleX = scale
+                    scaleY = scale
+                },
         ) {
-            repeat(9) { index ->
-                val direction = if (index % 2 == 0) -1f else 1f
-                val spread = (index - 4) * (1f - accent) * 8f
-                Box(
-                    Modifier
-                        .offset(x = spread.dp, y = ((1f - accent) * 72f * direction).dp)
-                        .graphicsLayer {
-                            scaleX =
-                                accent.coerceAtLeast(.15f)
-                            ; scaleY = accent.coerceAtLeast(.15f)
-                            rotationZ =
-                                (1f - accent) * index * 9f
-                        }.size(12.dp)
-                        .background(primary, CircleShape),
-                )
-            }
+            Icon(
+                imageVector = Icons.Filled.SelfImprovement,
+                contentDescription = null,
+                tint = colors.onPrimaryContainer,
+                modifier = Modifier.size(88.dp),
+            )
         }
+        ArtAccent(MaterialShapes.Sunny, tertiary, 48.dp, accent, Modifier.align(Alignment.TopEnd).padding(top = Spacing.default, end = Spacing.default))
+        ArtAccent(MaterialShapes.Circle, secondary, 18.dp, second, Modifier.align(Alignment.BottomStart).padding(start = Spacing.large, bottom = Spacing.large))
     }
 }
 
+/** A yes/no habit checked off beside a measurable one partway to its target. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun TargetArt(
     primary: Color,
@@ -286,49 +274,52 @@ private fun TargetArt(
     second: Float,
     accent: Float,
 ) {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    val colors = MaterialTheme.colorScheme
+    Box(Modifier.fillMaxSize()) {
         Box(
+            modifier =
             Modifier
+                .align(Alignment.TopStart)
+                .padding(start = Spacing.default, top = Spacing.large)
+                .size(136.dp)
                 .graphicsLayer {
-                    scaleX = first.coerceAtLeast(.05f)
-                    scaleY = first.coerceAtLeast(.05f)
-                    rotationZ =
-                        (1f - first) * -70f
-                }.size(166.dp)
-                .border(12.dp, secondary, CircleShape),
-        )
-        Box(
+                    scaleX = first
+                    scaleY = first
+                    rotationZ = (1f - first) * -40f
+                }.clip(MaterialShapes.Cookie9Sided.toShape())
+                .background(primary),
+            contentAlignment = Alignment.Center,
+        ) {
+            DrawnCheckmark(color = colors.onPrimary, progress = second, modifier = Modifier.size(56.dp))
+        }
+        ScoreBloom(
+            progress = if (second > 0f) TARGET_PROGRESS else 0f,
+            color = secondary,
+            trackColor = colors.secondaryContainer,
+            badgeColor = colors.secondaryContainer,
+            style = ArtBloomStyle,
+            modifier =
             Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = Spacing.default, bottom = Spacing.large)
+                .size(136.dp)
                 .graphicsLayer {
-                    scaleX = second.coerceAtLeast(.05f)
-                    scaleY = second.coerceAtLeast(.05f)
-                    rotationZ =
-                        (1f - second) * 90f
-                }.size(112.dp)
-                .border(8.dp, primary, CircleShape),
-        )
-        Box(
-            Modifier
-                .offset((-(1f - accent) * 128f).dp, (-(1f - accent) * 138f).dp)
-                .graphicsLayer {
-                    scaleX =
-                        accent.coerceAtLeast(.2f)
-                    ; scaleY = accent.coerceAtLeast(.2f)
-                }.size(30.dp)
-                .background(tertiary, CircleShape),
-        )
-        Box(
-            Modifier
-                .offset(
-                    0.dp,
-                    (82f + (1f - second) * 74f).dp,
-                ).size(126.dp, 12.dp)
-                .rotate(-12f - (1f - second) * 44f)
-                .background(primary, RoundedCornerShape(6.dp)),
-        )
+                    scaleX = second
+                    scaleY = second
+                },
+        ) {
+            Text(
+                text = "12/20",
+                style = MaterialTheme.typography.titleLargeEmphasized.tabular,
+                color = colors.onSecondaryContainer,
+            )
+        }
+        ArtAccent(MaterialShapes.Circle, tertiary, 22.dp, accent, Modifier.align(Alignment.TopEnd).padding(top = 56.dp, end = 40.dp))
     }
 }
 
+/** A history grid filling in, the same cells the detail screen's calendar uses. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun InsightArt(
     primary: Color,
@@ -338,43 +329,71 @@ private fun InsightArt(
     second: Float,
     accent: Float,
 ) {
-    Row(
-        Modifier.fillMaxSize().padding(horizontal = 34.dp, vertical = 42.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.Bottom,
-    ) {
-        listOf(54, 92, 70, 132, 108, 164).forEachIndexed { index, height ->
-            val progress =
-                when {
-                    index < 2 -> first
-                    index < 4 -> second
-                    else -> accent
+    val empty = MaterialTheme.colorScheme.surfaceContainerHighest
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(Spacing.small),
+            modifier = Modifier.graphicsLayer { rotationZ = (1f - first) * -8f },
+        ) {
+            repeat(GRID_ROWS) { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                    repeat(GRID_COLUMNS) { column ->
+                        val index = row * GRID_COLUMNS + column
+                        val done = index % 5 != 2 && index % 7 != 4
+                        val reveal = (second * 1.6f - index.toFloat() / (GRID_ROWS * GRID_COLUMNS) * 0.6f).coerceIn(0f, 1f)
+                        val isLast = index == GRID_ROWS * GRID_COLUMNS - 1
+                        Box(
+                            Modifier
+                                .size(28.dp)
+                                .graphicsLayer {
+                                    scaleX = reveal
+                                    scaleY = reveal
+                                }.background(
+                                    when {
+                                        isLast -> tertiary
+                                        done -> primary
+                                        else -> empty
+                                    },
+                                    MaterialTheme.shapes.small,
+                                ),
+                        )
+                    }
                 }
-            Box(
-                Modifier
-                    .graphicsLayer {
-                        scaleY = progress.coerceAtLeast(.05f)
-                        transformOrigin =
-                            androidx.compose.ui.graphics
-                                .TransformOrigin(0.5f, 1f)
-                    }.size(22.dp, height.dp)
-                    .background(if (index % 2 == 0) secondary else tertiary, RoundedCornerShape(11.dp)),
-            )
+            }
         }
-        Box(
-            Modifier
-                .offset((-20f + (1f - accent) * 118f).dp, (-150f - (1f - accent) * 72f).dp)
-                .graphicsLayer {
-                    scaleX =
-                        accent.coerceAtLeast(.2f)
-                    ; scaleY = accent.coerceAtLeast(.2f)
-                    rotationZ = (1f - accent) * 80f
-                }.size(28.dp)
-                .background(primary, CircleShape),
-        )
+        ArtAccent(MaterialShapes.Cookie9Sided, secondary, 40.dp, accent, Modifier.align(Alignment.TopEnd).padding(top = Spacing.small, end = Spacing.small))
     }
 }
 
+/** A small decorative library shape that scales and spins in with [progress]. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ArtAccent(
+    polygon: RoundedPolygon,
+    color: Color,
+    size: Dp,
+    progress: Float,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier
+            .size(size)
+            .graphicsLayer {
+                scaleX = progress
+                scaleY = progress
+                rotationZ = (1f - progress) * 90f
+            }.clip(polygon.toShape())
+            .background(color),
+    )
+}
+
+private const val ROUTINE_SCORE = 0.9f
+private const val TARGET_PROGRESS = 0.6f
+private const val GRID_ROWS = 5
+private const val GRID_COLUMNS = 7
+private val ArtBloomStyle = ScoreBloomStyle(stroke = 8.dp, gap = 5.dp, amplitude = 3.dp)
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun StartArt(
     primary: Color,
@@ -413,23 +432,47 @@ private fun StartArt(
                                     rotationZ =
                                         (1f - progress) * if (isCenter) 35f else -18f
                                 }.size(if (isCenter) 48.dp else 32.dp)
+                                .clip(if (isCenter) MaterialShapes.Cookie9Sided.toShape() else MaterialTheme.shapes.large)
                                 .background(
                                     if (isCenter) {
                                         primary
-                                    } else if ((row + column) % 2 ==
-                                        0
-                                    ) {
+                                    } else if ((row + column) % 2 == 0) {
                                         secondary
                                     } else {
                                         tertiary
                                     },
-                                    RoundedCornerShape(16.dp),
                                 ),
                         )
                     }
                 }
             }
             if (row < 2) Spacer(Modifier.height(14.dp))
+        }
+    }
+}
+
+/** The current page as a wide pill, the others as dots; the pill's width springs between pages. */
+@Composable
+private fun PageDots(
+    count: Int,
+    current: Int,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+        modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = "Page ${current + 1} of $count" },
+    ) {
+        repeat(count) { page ->
+            val width by animateDpAsState(
+                targetValue = if (page == current) 28.dp else 8.dp,
+                animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                label = "pageDotWidth",
+            )
+            val color by animateColorAsState(
+                targetValue = if (page == current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                label = "pageDotColor",
+            )
+            Box(Modifier.size(width = width, height = 8.dp).background(color, CircleShape))
         }
     }
 }

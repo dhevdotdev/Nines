@@ -2,7 +2,6 @@ package dev.dhev.nines.ui.habits
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -35,7 +34,7 @@ class HabitDetailConfirmationTest {
             }
         }
 
-        composeRule.onNodeWithContentDescription("Mark complete").performClick()
+        composeRule.onNodeWithText("Mark yesterday done").performClick()
 
         composeRule.onNodeWithText("Mark habit done?").assertIsDisplayed()
         composeRule.onNodeWithText("Mark done").performClick()
@@ -57,7 +56,7 @@ class HabitDetailConfirmationTest {
             }
         }
 
-        composeRule.onNodeWithContentDescription("Mark complete").performClick()
+        composeRule.onNodeWithText("Mark today done").performClick()
 
         assertEquals(1, actions.count { it is HabitDetailAction.Toggle })
     }

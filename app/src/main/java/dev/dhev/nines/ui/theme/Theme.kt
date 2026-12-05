@@ -2,19 +2,15 @@ package dev.dhev.nines.ui.theme
 
 import android.app.Activity
 import android.os.Build
-import android.util.Log
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialExpressiveTheme
-import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.materialkolor.PaletteStyle
@@ -38,22 +34,6 @@ fun NinesTheme(
             dynamicColor = dynamicColor,
         )
 
-    // Resolving a downloadable font is a real one-time cost per process (typeface fetch +
-    // rasterization). Do it now, while the user is looking at the habit list with nothing
-    // time-sensitive happening, instead of lazily the first time a sheet using these fonts opens.
-    val fontFamilyResolver = LocalFontFamilyResolver.current
-    LaunchedEffect(Unit) {
-        NinesFontFamilies.forEach { family ->
-            try {
-                fontFamilyResolver.preload(family)
-            } catch (e: IllegalStateException) {
-                // No Google Fonts provider (no Play services, or offline on first run): text uses
-                // the platform sans-serif fallback in each FontFamily instead of crashing.
-                Log.w("NinesTheme", "Could not preload the app typeface", e)
-            }
-        }
-    }
-
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
@@ -67,7 +47,7 @@ fun NinesTheme(
 
     MaterialExpressiveTheme(
         colorScheme = colorScheme,
-        motionScheme = MotionScheme.expressive(),
+        motionScheme = rememberNinesMotionScheme(),
         typography = NinesTypography,
         content = content,
     )
