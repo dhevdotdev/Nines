@@ -6,7 +6,7 @@ plugins {
 android {
     namespace = "dev.dhev.nines.benchmark"
     compileSdk {
-        version = release(37)
+        version = release(37) { minorApiLevel = 1 }
     }
 
     defaultConfig {

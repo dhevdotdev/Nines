@@ -39,7 +39,7 @@ class BaselineProfileGenerator {
 
         val habitRow = device.wait(Until.findObject(By.textContains("Benchmark habit")), 5_000)
         habitRow?.click()
-        device.wait(Until.hasObject(By.textContains("consistency")), 5_000)
+        device.wait(Until.hasObject(By.text("Mark today done")), 5_000)
         device.waitForIdle()
 
         device.pressBack()

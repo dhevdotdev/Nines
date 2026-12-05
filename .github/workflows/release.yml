@@ -18,11 +18,22 @@ jobs:
           distribution: temurin
           java-version: 25
       - uses: gradle/actions/setup-gradle@v6
-      - run: ./gradlew :app:testDebugUnitTest :app:assembleDebug
+      - name: Build the signed release APK
+        env:
+          NINES_KEYSTORE_BASE64: ${{ secrets.NINES_KEYSTORE_BASE64 }}
+          NINES_KEYSTORE_PASSWORD: ${{ secrets.NINES_KEYSTORE_PASSWORD }}
+          NINES_KEY_ALIAS: ${{ secrets.NINES_KEY_ALIAS }}
+          NINES_KEY_PASSWORD: ${{ secrets.NINES_KEY_PASSWORD }}
+        run: |
+          export NINES_KEYSTORE_FILE="$RUNNER_TEMP/nines-release.jks"
+          echo "$NINES_KEYSTORE_BASE64" | base64 --decode > "$NINES_KEYSTORE_FILE"
+          ./gradlew :app:testDebugUnitTest :app:assembleRelease
+          rm "$NINES_KEYSTORE_FILE"
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk "nines-${GITHUB_REF_NAME}-debug.apk"
-          gh release create "$GITHUB_REF_NAME" "nines-${GITHUB_REF_NAME}-debug.apk" \
+          # The signed APK is app-release.apk; an unsigned build is named app-release-unsigned.apk, so this fails without the key.
+          cp app/build/outputs/apk/release/app-release.apk "nines-${GITHUB_REF_NAME}.apk"
+          gh release create "$GITHUB_REF_NAME" "nines-${GITHUB_REF_NAME}.apk" \
             --title "$GITHUB_REF_NAME" --generate-notes

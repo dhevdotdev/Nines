@@ -13,6 +13,7 @@ See `docs/architecture.md` for how the code is laid out, `GLOSSARY.md` for domai
 - Coverage floor for `scoring/`: `./gradlew :app:jacocoDebugUnitTestCoverageVerification`
 - Instrumented tests (device or emulator): `./gradlew :app:connectedDebugAndroidTest`
 - Run and prove a change in the real app: use the `verify-nines` skill.
+- Release: bump `versionCode`/`versionName`, merge to `main`, then push a `v*` tag. `release.yml` builds a shrunk APK signed with the key in the `NINES_KEYSTORE_*` and `NINES_KEY_*` repository secrets; the key's only other copy is the owner's backup, and losing both means no update can install over Nines. `instrumented.yml` smoke-tests the shrunk build on an emulator (`ReleaseSmokeTest`).
 
 CI (`.github/workflows/ci.yml`) runs format, detekt, unit tests with the coverage floor, lint, the debug build and compiles the instrumented tests. New code must pass detekt without growing `app/detekt-baseline.xml`.
 
