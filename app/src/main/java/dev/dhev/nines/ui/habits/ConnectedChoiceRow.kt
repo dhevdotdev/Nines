@@ -58,7 +58,7 @@ fun <T> ConnectedChoiceRow(
                     else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                 },
                 colors =
-                ToggleButtonDefaults.toggleButtonColors(
+                ToggleButtonDefaults.colors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 ),

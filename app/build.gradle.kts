@@ -25,7 +25,7 @@ tasks.withType<Test>().configureEach {
 android {
     namespace = "dev.dhev.nines"
     compileSdk {
-        version = release(37)
+        version = release(37) { minorApiLevel = 1 }
     }
 
     defaultConfig {
