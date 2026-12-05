@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.Morph
 import dev.dhev.nines.ui.theme.Spacing
+import dev.dhev.nines.ui.theme.isReduced
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -209,10 +210,14 @@ private fun DayChip(
     // A small staggered pop-in the first time the rail composes, rather than the whole week
     // appearing flat-footed all at once - each chip trails the previous by 40ms. (No M3-specified
     // stagger figure exists for this; chosen empirically, not cited as spec.)
-    val entrance = remember { Animatable(0f) }
+    // With animations off the chips appear at once, so none sits invisible and untappable.
+    val reducedMotion = MaterialTheme.motionScheme.isReduced
+    val entrance = remember { Animatable(if (reducedMotion) 1f else 0f) }
     LaunchedEffect(Unit) {
-        delay(index * 40L)
-        entrance.animateTo(1f, animationSpec = spatialSpec)
+        if (!reducedMotion) {
+            delay(index * 40L)
+            entrance.animateTo(1f, animationSpec = spatialSpec)
+        }
     }
 
     // Selecting a day gets the same overshoot-pop treatment as the habit check-off control

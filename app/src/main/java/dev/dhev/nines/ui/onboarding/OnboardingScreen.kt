@@ -59,6 +59,7 @@ import dev.dhev.nines.ui.habits.DrawnCheckmark
 import dev.dhev.nines.ui.habits.ScoreBloom
 import dev.dhev.nines.ui.habits.ScoreBloomStyle
 import dev.dhev.nines.ui.theme.Spacing
+import dev.dhev.nines.ui.theme.isReduced
 import dev.dhev.nines.ui.theme.tabular
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -217,7 +218,7 @@ private suspend fun playSignalMotion(
         launch { first.animateTo(1f, scheme.fastSpatialSpec()) }
         launch { second.animateTo(1f, scheme.defaultSpatialSpec()) }
         launch {
-            delay(190)
+            if (!scheme.isReduced) delay(190)
             accent.animateTo(1f, scheme.defaultSpatialSpec())
         }
     }

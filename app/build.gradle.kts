@@ -32,17 +32,30 @@ android {
         applicationId = "dev.dhev.nines"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    // Release signing comes from the environment (the release workflow fills it from repository
+    // secrets). Without it, assembleRelease still builds, unsigned.
+    val keystoreFile = providers.environmentVariable("NINES_KEYSTORE_FILE").orNull
+    if (keystoreFile != null) {
+        signingConfigs.create("release") {
+            storeFile = file(keystoreFile)
+            storePassword = providers.environmentVariable("NINES_KEYSTORE_PASSWORD").get()
+            keyAlias = providers.environmentVariable("NINES_KEY_ALIAS").get()
+            keyPassword = providers.environmentVariable("NINES_KEY_PASSWORD").get()
+        }
     }
 
     buildTypes {
         release {
             optimization {
-                enable = false
+                enable = true
             }
+            signingConfigs.findByName("release")?.let { signingConfig = it }
         }
     }
     compileOptions {

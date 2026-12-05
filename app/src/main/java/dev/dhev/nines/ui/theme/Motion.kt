@@ -26,6 +26,9 @@ fun rememberNinesMotionScheme(): MotionScheme {
     return remember(animationsOff) { if (animationsOff) ReducedMotionScheme else MotionScheme.expressive() }
 }
 
+/** True when the system has animations off and this scheme snaps; staggers and entrances should skip their waits. */
+val MotionScheme.isReduced: Boolean get() = this === ReducedMotionScheme
+
 private object ReducedMotionScheme : MotionScheme {
     private val base = MotionScheme.standard()
 
