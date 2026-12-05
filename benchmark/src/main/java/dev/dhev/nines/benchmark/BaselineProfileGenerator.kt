@@ -2,6 +2,7 @@ package dev.dhev.nines.benchmark
 
 import androidx.benchmark.macro.junit4.BaselineProfileRule
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.Until
 import org.junit.Rule
 import org.junit.Test
@@ -33,7 +34,10 @@ class BaselineProfileGenerator {
             device
                 .wait(Until.findObject(By.clazz("android.widget.EditText")), 3_000)
                 ?.text = "Benchmark habit"
-            device.findObject(By.text("Add habit"))?.click()
+            device
+                .findObject(By.scrollable(true))
+                ?.scrollUntil(Direction.DOWN, Until.findObject(By.text("Add habit")))
+                ?.click()
             device.waitForIdle()
         }
 

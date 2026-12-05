@@ -4,6 +4,7 @@ import android.content.Intent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import org.junit.Assert.assertNotNull
@@ -39,7 +40,10 @@ class ReleaseSmokeTest {
         val name = device.wait(Until.findObject(By.clazz("android.widget.EditText")), TIMEOUT)
         assertNotNull("The add-habit sheet never appeared", name)
         name.text = HABIT
-        device.wait(Until.findObject(By.text("Add habit")), TIMEOUT)!!.click()
+        // The confirm button sits at the end of the sheet's scrolling column, below the fold.
+        val confirm = device.findObject(By.scrollable(true))?.scrollUntil(Direction.DOWN, Until.findObject(By.text("Add habit")))
+        assertNotNull("The add-habit button never came into view", confirm)
+        confirm!!.click()
 
         val row = device.wait(Until.findObject(By.textContains(HABIT)), TIMEOUT)
         assertNotNull("The new habit is not in the list", row)
