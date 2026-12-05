@@ -7,11 +7,11 @@ Everything stays on your phone. Nines has no account, no ads, no analytics and n
 <table>
   <tr>
     <td align="center" width="33%">
-      <img src="docs/screenshots/home.png" alt="The habit list for today, with streaks, progress rings and a day rail" width="250"><br>
+      <img src="docs/screenshots/home.png" alt="The habit list for today, with a 2 of 6 done progress line, score blooms, streaks and a day rail" width="250"><br>
       <sub><b>Today</b><br>Streaks and progress at a glance</sub>
     </td>
     <td align="center" width="33%">
-      <img src="docs/screenshots/detail.png" alt="The Lights out by 11 habit's detail screen with consistency, streaks and a monthly history grid" width="250"><br>
+      <img src="docs/screenshots/detail.png" alt="The Meditate habit's detail screen with an 87% score bloom, a Mark today done button, streaks and a monthly history grid" width="250"><br>
       <sub><b>Habit detail</b><br>Consistency, streaks and history</sub>
     </td>
     <td align="center" width="33%">

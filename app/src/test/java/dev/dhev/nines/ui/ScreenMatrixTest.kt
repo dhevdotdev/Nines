@@ -68,6 +68,7 @@ class ScreenMatrixTest {
                 )
             },
             "value_editor" to {
+                HabitsScreen(uiState = RenderData.home(), onAction = {})
                 NumericEntryEditor(
                     habitName = "Read",
                     iconKey = "book",
