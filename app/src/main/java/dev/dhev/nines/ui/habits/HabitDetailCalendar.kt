@@ -2,7 +2,6 @@ package dev.dhev.nines.ui.habits
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -392,38 +391,6 @@ internal fun streakRangeLabel(
 }
 
 /**
- * Three different angles on the same history that none of the other sections answer: which
- * weekdays this habit actually holds up on, whether the last month was better or worse than the
- * one before it, and roughly when in the day it tends to get done. Grouped into one card rather
- * than three separate titled sections since each is a single supporting fact, not its own screen
- * region — three headings in a row would out-weigh what they're each saying.
- */
-@Composable
-fun StatColumn(
-    icon: androidx.compose.ui.graphics.vector.ImageVector?,
-    value: String,
-    label: String,
-    accent: Color,
-) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.extraSmall),
-        ) {
-            icon?.let {
-                Icon(imageVector = it, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
-            }
-            Text(text = value, style = MaterialTheme.typography.titleLargeEmphasized, color = accent)
-        }
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-/**
  * Small, compact month grids in a horizontally-scrollable row — four fit on screen at once,
  * most recent month first (no need to scroll to see current data), older months revealed by
  * scrolling right. Replaced two earlier attempts: a GitHub-contributions column-per-week layout
@@ -463,6 +430,7 @@ fun HistoryCalendar(
         }
     }
 
+    val motion = MaterialTheme.motionScheme
     Column {
         // An odometer-style tick, not a plain crossfade: scrolling further into the past slides
         // the new (older) year up from below as the old one exits upward — like a counter rolling
@@ -473,11 +441,11 @@ fun HistoryCalendar(
             transitionSpec = {
                 val goingBackInTime = targetState < initialState
                 (
-                    slideInVertically(tween(220)) { height -> if (goingBackInTime) height else -height } +
-                        fadeIn(tween(220))
+                    slideInVertically(motion.defaultSpatialSpec()) { height -> if (goingBackInTime) height else -height } +
+                        fadeIn(motion.defaultEffectsSpec())
                     ).togetherWith(
-                    slideOutVertically(tween(220)) { height -> if (goingBackInTime) -height else height } +
-                        fadeOut(tween(220)),
+                    slideOutVertically(motion.defaultSpatialSpec()) { height -> if (goingBackInTime) -height else height } +
+                        fadeOut(motion.fastEffectsSpec()),
                 )
             },
             label = "historyYear",

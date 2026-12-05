@@ -3,11 +3,9 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -54,6 +52,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Settings
@@ -75,9 +74,6 @@ import androidx.compose.material3.MediumFloatingActionButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -231,60 +227,26 @@ fun AddHabitSheet(
             // Locked once a habit exists: type decides which entry fields (boolean vs numeric)
             // its history already carries, so changing it after entries exist would make that
             // history ambiguous — see HabitRepository.updateHabit.
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                SegmentedButton(
-                    selected = type == HabitType.BOOLEAN,
-                    onClick = {
-                        if (editing == null) {
-                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                            type = HabitType.BOOLEAN
-                        }
-                    },
-                    enabled = editing == null,
-                    shape = SegmentedButtonDefaults.itemShape(0, 2),
-                ) { Text("Yes / no") }
-                SegmentedButton(
-                    selected = type == HabitType.NUMERICAL,
-                    onClick = {
-                        if (editing == null) {
-                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                            type = HabitType.NUMERICAL
-                        }
-                    },
-                    enabled = editing == null,
-                    shape = SegmentedButtonDefaults.itemShape(1, 2),
-                ) { Text("Measurable") }
-            }
+            ConnectedChoiceRow(
+                options = listOf(HabitType.BOOLEAN to "Yes / no", HabitType.NUMERICAL to "Measurable"),
+                selected = type,
+                onSelect = { if (editing == null) type = it },
+                enabled = editing == null,
+            )
 
             Spacer(Modifier.height(Spacing.large))
             Text(text = "Frequency", style = MaterialTheme.typography.labelLarge)
             Spacer(Modifier.height(Spacing.extraSmall))
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                SegmentedButton(
-                    selected = frequencyType == FrequencyType.DAILY,
-                    onClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                        frequencyType = FrequencyType.DAILY
-                    },
-                    shape = SegmentedButtonDefaults.itemShape(0, 3),
-                ) { Text("Daily") }
-                SegmentedButton(
-                    selected = frequencyType == FrequencyType.TIMES_PER_WEEK,
-                    onClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                        frequencyType = FrequencyType.TIMES_PER_WEEK
-                    },
-                    shape = SegmentedButtonDefaults.itemShape(1, 3),
-                ) { Text("Per week") }
-                SegmentedButton(
-                    selected = frequencyType == FrequencyType.EVERY_N_DAYS,
-                    onClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                        frequencyType = FrequencyType.EVERY_N_DAYS
-                    },
-                    shape = SegmentedButtonDefaults.itemShape(2, 3),
-                ) { Text("Custom") }
-            }
+            ConnectedChoiceRow(
+                options =
+                listOf(
+                    FrequencyType.DAILY to "Daily",
+                    FrequencyType.TIMES_PER_WEEK to "Per week",
+                    FrequencyType.EVERY_N_DAYS to "Custom",
+                ),
+                selected = frequencyType,
+                onSelect = { frequencyType = it },
+            )
             // Revealing/collapsing a content region within the sheet: a size change, moderate
             // extent — the same "partially covers the screen" category as the sheet itself, so
             // default spatial/effects speed (not fast — these aren't small controls).
@@ -357,24 +319,11 @@ fun AddHabitSheet(
                         )
                     }
                     Spacer(Modifier.height(Spacing.default))
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        SegmentedButton(
-                            selected = targetKind == TargetKind.AT_LEAST,
-                            onClick = {
-                                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                targetKind = TargetKind.AT_LEAST
-                            },
-                            shape = SegmentedButtonDefaults.itemShape(0, 2),
-                        ) { Text("At least") }
-                        SegmentedButton(
-                            selected = targetKind == TargetKind.AT_MOST,
-                            onClick = {
-                                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                targetKind = TargetKind.AT_MOST
-                            },
-                            shape = SegmentedButtonDefaults.itemShape(1, 2),
-                        ) { Text("At most") }
-                    }
+                    ConnectedChoiceRow(
+                        options = listOf(TargetKind.AT_LEAST to "At least", TargetKind.AT_MOST to "At most"),
+                        selected = targetKind,
+                        onSelect = { targetKind = it },
+                    )
                 }
             }
 
@@ -495,7 +444,13 @@ fun AddHabitSheet(
                                 .fillMaxSize(),
                         )
                         if (style == CardBackgroundStyle.NONE) {
-                            Text(text = "None", style = MaterialTheme.typography.labelSmall)
+                            // An icon rather than the word, which clipped in this fixed tile at large font sizes.
+                            Icon(
+                                imageVector = Icons.Filled.Block,
+                                contentDescription = "No background",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp),
+                            )
                         }
                     }
                 }

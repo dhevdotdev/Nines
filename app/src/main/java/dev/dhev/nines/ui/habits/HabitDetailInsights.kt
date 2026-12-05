@@ -2,7 +2,6 @@ package dev.dhev.nines.ui.habits
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -144,25 +143,33 @@ fun InsightsSection(uiState: HabitDetailUiState, accent: Color) {
         style = MaterialTheme.typography.titleMediumEmphasized,
     )
     Spacer(Modifier.height(Spacing.default))
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLargeIncreased,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-    ) {
-        Column(
-            modifier = Modifier.padding(Spacing.default),
-            verticalArrangement = Arrangement.spacedBy(Spacing.default),
-        ) {
-            if (rows.isEmpty()) {
-                EmptyInsightsState(accent = accent)
-            } else {
-                rows.forEachIndexed { index, row ->
-                    if (index > 0) HorizontalDivider(color = accent.copy(alpha = 0.12f))
-                    row()
-                }
+    // One fact per segment, 2dp apart: a connected group rather than one card cut by hairlines.
+    val segments: List<@Composable () -> Unit> = rows.ifEmpty { listOf { EmptyInsightsState(accent = accent) } }
+    Column(verticalArrangement = Arrangement.spacedBy(SegmentGap)) {
+        segments.forEachIndexed { index, row ->
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = verticalSegmentShape(index, segments.size),
+                color = MaterialTheme.colorScheme.surfaceContainer,
+            ) {
+                Box(modifier = Modifier.padding(Spacing.default)) { row() }
             }
         }
     }
+}
+
+private val SegmentGap = 2.dp
+private val SegmentOuterCorner = 20.dp
+private val SegmentInnerCorner = 4.dp
+
+/** Round outer corners on the ends of a vertical group, tight inner corners between segments. */
+private fun verticalSegmentShape(
+    index: Int,
+    count: Int,
+): RoundedCornerShape {
+    val top = if (index == 0) SegmentOuterCorner else SegmentInnerCorner
+    val bottom = if (index == count - 1) SegmentOuterCorner else SegmentInnerCorner
+    return RoundedCornerShape(topStart = top, topEnd = top, bottomEnd = bottom, bottomStart = bottom)
 }
 
 @Composable

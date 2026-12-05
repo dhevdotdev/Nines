@@ -3,7 +3,6 @@ package dev.dhev.nines.ui.habits
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -42,15 +41,12 @@ import androidx.compose.material.icons.automirrored.filled.TrendingFlat
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.EventBusy
 import androidx.compose.material.icons.filled.Functions
-import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -60,7 +56,6 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -77,7 +72,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.input.ImeAction
@@ -101,7 +95,6 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.util.Locale
-import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -214,157 +207,27 @@ fun HabitDetailScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = Spacing.large),
         ) {
-            Spacer(Modifier.height(Spacing.default))
-
-            Text(
-                text = scheduleLabel(uiState),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            HabitDetailHero(
+                uiState = uiState,
+                colors = colors,
+                onToggle = {
+                    requestBinaryToggle(
+                        DayCell(
+                            date = uiState.selectedDate,
+                            state = if (uiState.completed) EntryState.COMPLETED else EntryState.IN_PROGRESS,
+                            isToday = uiState.selectedDate == uiState.today,
+                        ),
+                    )
+                },
+                onEditValue = {
+                    editingDay = DayCell(
+                        date = uiState.selectedDate,
+                        state = if (uiState.completed) EntryState.COMPLETED else EntryState.IN_PROGRESS,
+                        isToday = uiState.selectedDate == uiState.today,
+                        numericValue = uiState.currentValue,
+                    )
+                },
             )
-
-            Spacer(Modifier.height(Spacing.small))
-
-            // One hero surface start to finish — illustration, ring, and stats all live inside
-            // the same panel rather than a card-then-three-more-boxes stack. Stacking several
-            // separately-outlined rectangles read as "boxy"; folding the stats into the same
-            // surface (divided only by a hairline, not another edge) keeps it to a single shape.
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.extraLargeIncreased,
-                color = lerp(MaterialTheme.colorScheme.surfaceContainer, colors.accent, 0.08f),
-            ) {
-                Column {
-                    Box(modifier = Modifier.fillMaxWidth().height(260.dp)) {
-                        HabitCardBackground(
-                            style = CardBackgroundStyle.fromKey(uiState.backgroundStyleKey),
-                            color = colors.accent,
-                            alpha = 0.35f,
-                            modifier = Modifier.matchParentSize(),
-                        )
-                        // The one thing missing from this page before now: you could see today's
-                        // status here but not actually change it, so marking a habit done meant
-                        // leaving the detail screen and going back to the list. Floats in the
-                        // corner rather than its own row so it doesn't add a fourth boxy section.
-                        if (uiState.type == HabitType.NUMERICAL) {
-                            Column(
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(Spacing.default),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                CheckOffButton(
-                                    completed = uiState.currentValue != null,
-                                    icon = Icons.Outlined.Edit,
-                                    contentDescription = "Edit ${uiState.name} value for ${uiState.selectedDate}",
-                                    onToggle = {
-                                        editingDay = DayCell(
-                                            date = uiState.selectedDate,
-                                            state = if (uiState.completed) EntryState.COMPLETED else EntryState.IN_PROGRESS,
-                                            isToday = uiState.selectedDate == uiState.today,
-                                            numericValue = uiState.currentValue,
-                                        )
-                                    },
-                                    accentColor = colors.accent,
-                                )
-                                Spacer(Modifier.height(Spacing.extraSmall))
-                                // Every tap on that button silently changes a number nowhere else
-                                // visible on this screen - this is the only feedback confirming
-                                // the tap landed and showing what it actually did to today's value.
-                                Text(
-                                    text = "${formatValue(uiState.currentValue ?: 0.0)}${uiState.targetValue?.let { "/${formatValue(it)}" } ?: ""}",
-                                    style = MaterialTheme.typography.labelMediumEmphasized,
-                                    color = colors.accent,
-                                )
-                            }
-                        } else {
-                            CheckOffButton(
-                                completed = uiState.completed,
-                                onToggle = {
-                                    requestBinaryToggle(
-                                        DayCell(
-                                            date = uiState.selectedDate,
-                                            state = if (uiState.completed) EntryState.COMPLETED else EntryState.IN_PROGRESS,
-                                            isToday = uiState.selectedDate == uiState.today,
-                                        ),
-                                    )
-                                },
-                                accentColor = colors.accent,
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(Spacing.default),
-                            )
-                        }
-                        // M3 Expressive leans into bold, unmissable primary indicators rather than
-                        // a modest little dial — this is the single most important number on the
-                        // page, so it gets to be the biggest thing on it.
-                        Box(
-                            modifier = Modifier.size(184.dp).align(Alignment.Center),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            CircularWavyProgressIndicator(
-                                progress = { uiState.currentScore.toFloat() },
-                                modifier = Modifier.size(184.dp),
-                                color = colors.accent,
-                                trackColor = colors.container,
-                            )
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(
-                                    text = "${(uiState.currentScore * 100).roundToInt()}%",
-                                    style = MaterialTheme.typography.displayMediumEmphasized,
-                                    color = colors.accent,
-                                )
-                                // "reliability"/"uptime" was the SRE framing this app's name riffs
-                                // on, but that whole narrative layer is on hold for now (see the
-                                // project's own notes on this) — plain, common wording instead of
-                                // jargon until/unless that layer comes back deliberately.
-                                Text(
-                                    text = "consistency",
-                                    style = MaterialTheme.typography.labelMediumEmphasized,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                cycleProgressLabel(uiState)?.let { label ->
-                                    Spacer(Modifier.height(Spacing.extraSmall))
-                                    Text(
-                                        text = label,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    HorizontalDivider(color = colors.accent.copy(alpha = 0.15f))
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = Spacing.default),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                    ) {
-                        StatColumn(
-                            icon = Icons.Filled.LocalFireDepartment,
-                            value = "${uiState.currentStreak}",
-                            label = "current streak",
-                            accent = colors.accent,
-                        )
-                        StatColumn(
-                            icon = null,
-                            value = "${uiState.bestStreak}",
-                            label = "best streak",
-                            accent = colors.accent,
-                        )
-                        StatColumn(
-                            icon = null,
-                            value = "${uiState.totalCompletions}",
-                            label = "total",
-                            accent = colors.accent,
-                        )
-                    }
-                }
-            }
 
             Spacer(Modifier.height(Spacing.extraLarge))
 

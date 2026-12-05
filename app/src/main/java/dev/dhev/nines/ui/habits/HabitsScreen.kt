@@ -9,7 +9,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -67,14 +66,13 @@ import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFloatingActionButton
@@ -88,6 +86,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -113,6 +112,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -128,6 +128,7 @@ import dev.dhev.nines.ui.theme.Spacing
 import dev.dhev.nines.ui.theme.contrastingIconColor
 import dev.dhev.nines.ui.theme.rememberHabitColors
 import dev.dhev.nines.ui.theme.rememberHabitColorsForPalette
+import dev.dhev.nines.ui.theme.tabular
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -346,26 +347,31 @@ fun HabitsScreen(
                         ),
                     ) {
                         item {
-                            // Shown only once every habit is checked off — a small reward for actually
-                            // finishing, not just a status readout that's visible the rest of the time.
-                            // Fully qualified: the outer Column (added for the day rail) makes
-                            // ColumnScope.AnimatedVisibility ambiguous with the plain overload here, even
-                            // though the nearest real receiver at this point is LazyItemScope, not Column.
-                            androidx.compose.animation.AnimatedVisibility(
-                                // isNotEmpty() guards the vacuous-truth case: List<T>.all{} on an empty
-                                // list is true, so before the real data loads in this would otherwise
-                                // flash on for a frame every launch.
-                                // Also gated on today: celebrating "all done" while browsing a past date
-                                // would be nonsensical - that congratulation only means anything for the
-                                // day you're actually tracking live, not a historical correction session.
-                                visible = uiState.selectedDate == today &&
-                                    visibleHabits.isNotEmpty() && visibleHabits.all { it.completed },
-                                enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
-                                    expandVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()),
-                                exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()) +
-                                    shrinkVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()),
-                            ) {
-                                AllDoneBanner(modifier = Modifier.padding(bottom = Spacing.medium))
+                            // The day at a glance: how much is done, which becomes the all-done
+                            // banner once everything is. The banner only appears for today;
+                            // congratulating a past-day correction session would mean nothing.
+                            val doneCount = visibleHabits.count { it.completed }
+                            val allDoneToday = uiState.selectedDate == today &&
+                                visibleHabits.isNotEmpty() && doneCount == visibleHabits.size
+                            val motion = MaterialTheme.motionScheme
+                            AnimatedContent(
+                                targetState = allDoneToday,
+                                transitionSpec = {
+                                    fadeIn(motion.defaultEffectsSpec())
+                                        .togetherWith(fadeOut(motion.fastEffectsSpec()))
+                                        .using(SizeTransform(sizeAnimationSpec = { _, _ -> motion.defaultSpatialSpec() }))
+                                },
+                                label = "daySummary",
+                            ) { allDone ->
+                                if (allDone) {
+                                    AllDoneBanner(modifier = Modifier.padding(bottom = Spacing.medium))
+                                } else {
+                                    DaySummary(
+                                        done = doneCount,
+                                        total = visibleHabits.size,
+                                        modifier = Modifier.padding(bottom = Spacing.medium),
+                                    )
+                                }
                             }
                         }
                         items(visibleHabits, key = { it.id }) { item ->
@@ -591,24 +597,67 @@ private fun SwipeBackground(offsetPx: Float, revealPx: Float, modifier: Modifier
 
 /** A one-time reward for actually finishing, not a status readout — only exists while every
  * habit is checked off, so its own drawn checkmark gets to draw in fresh every time it appears. */
+
+/** "2 of 6 done" over a wavy line: the day's progress as a feature, not a status readout. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun DaySummary(
+    done: Int,
+    total: Int,
+    modifier: Modifier = Modifier,
+) {
+    val progress by animateFloatAsState(
+        targetValue = if (total == 0) 0f else done.toFloat() / total,
+        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+        label = "daySummaryProgress",
+    )
+    Column(
+        modifier =
+        modifier
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.small)
+            .semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.spacedBy(Spacing.small),
+    ) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                text = "$done",
+                style = MaterialTheme.typography.headlineLargeEmphasized.tabular,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.alignByBaseline(),
+            )
+            Text(
+                text = " of $total done",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.alignByBaseline(),
+            )
+        }
+        LinearWavyProgressIndicator(
+            progress = { progress.coerceIn(0f, 1f) },
+            modifier = Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.primary,
+            trackColor = MaterialTheme.colorScheme.secondaryContainer,
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AllDoneBanner(modifier: Modifier = Modifier) {
     var started by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { started = true }
     val checkProgress by animateFloatAsState(
         targetValue = if (started) 1f else 0f,
-        animationSpec = tween(durationMillis = 420, delayMillis = 150, easing = FastOutSlowInEasing),
+        animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(),
         label = "allDoneCheck",
     )
 
-    Card(
+    Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.largeIncreased,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
     ) {
         Row(
             modifier = Modifier
@@ -619,23 +668,22 @@ private fun AllDoneBanner(modifier: Modifier = Modifier) {
         ) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.12f)),
+                    .size(48.dp)
+                    .clip(MaterialShapes.Cookie9Sided.toShape())
+                    .background(MaterialTheme.colorScheme.primary),
                 contentAlignment = Alignment.Center,
             ) {
                 DrawnCheckmark(
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    color = MaterialTheme.colorScheme.onPrimary,
                     progress = checkProgress,
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(24.dp),
                 )
             }
             Column {
-                Text(text = "All done for today", style = MaterialTheme.typography.titleMedium)
+                Text(text = "All done for today", style = MaterialTheme.typography.titleLargeEmphasized)
                 Text(
                     text = "Every habit checked off. Nice work.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
                 )
             }
         }

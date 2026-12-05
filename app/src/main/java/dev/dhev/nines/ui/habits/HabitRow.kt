@@ -23,7 +23,6 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -109,30 +108,22 @@ fun HabitRow(
                 // Leads the row rather than trailing it - the handle stays reachable without
                 // competing with the action group.
                 dragHandle?.invoke()
-                // The wavy ring communicates reliability (Score) and gives every habit a
-                // persistent expressive identity.
-                Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                    CircularWavyProgressIndicator(
-                        progress = { item.currentScore.toFloat() },
-                        modifier = Modifier.size(48.dp),
-                        color = colors.accent,
-                        trackColor = colors.container,
+                // The bloom carries the Score and gives every habit a persistent identity: the
+                // badge and its ring share one lobed outline, so the gap between them stays even.
+                ScoreBloom(
+                    progress = item.currentScore.toFloat(),
+                    color = colors.accent,
+                    trackColor = colors.container,
+                    badgeColor = colors.accent,
+                    style = ScoreBloomStyle.Badge,
+                    modifier = Modifier.size(48.dp),
+                ) {
+                    Icon(
+                        imageVector = HabitIcons.iconFor(item.iconKey),
+                        contentDescription = null,
+                        tint = contrastingIconColor(colors.accent),
+                        modifier = Modifier.size(18.dp),
                     )
-                    Box(
-                        modifier =
-                        Modifier
-                            .size(34.dp)
-                            .clip(CircleShape)
-                            .background(colors.accent),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = HabitIcons.iconFor(item.iconKey),
-                            contentDescription = null,
-                            tint = contrastingIconColor(colors.accent),
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
                 }
 
                 Column(

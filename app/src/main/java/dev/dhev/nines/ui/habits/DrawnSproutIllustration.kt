@@ -1,9 +1,8 @@
 package dev.dhev.nines.ui.habits
 
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,21 +32,16 @@ fun DrawnSproutIllustration(
     var started by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { started = true }
 
-    val stemProgress by animateFloatAsState(
+    // One spring drives the whole drawing; the stem and each leaf take their own slice of it,
+    // so the leaves still unfurl after the stem without timed delays.
+    val growth by animateFloatAsState(
         targetValue = if (started) 1f else 0f,
-        animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing),
-        label = "sproutStem",
+        animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(),
+        label = "sproutGrowth",
     )
-    val leftLeafProgress by animateFloatAsState(
-        targetValue = if (started) 1f else 0f,
-        animationSpec = tween(durationMillis = 550, delayMillis = 450, easing = FastOutSlowInEasing),
-        label = "sproutLeftLeaf",
-    )
-    val rightLeafProgress by animateFloatAsState(
-        targetValue = if (started) 1f else 0f,
-        animationSpec = tween(durationMillis = 550, delayMillis = 650, easing = FastOutSlowInEasing),
-        label = "sproutRightLeaf",
-    )
+    val stemProgress = (growth / STEM_SHARE).coerceIn(0f, 1f)
+    val leftLeafProgress = ((growth - LEFT_LEAF_START) / LEAF_SHARE).coerceIn(0f, 1f)
+    val rightLeafProgress = ((growth - RIGHT_LEAF_START) / LEAF_SHARE).coerceIn(0f, 1f)
 
     Canvas(modifier = modifier) {
         val w = size.width
@@ -97,3 +91,8 @@ private fun DrawScope.drawTrimmedStroke(
         style = Stroke(width = strokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round),
     )
 }
+
+private const val STEM_SHARE = 0.5f
+private const val LEAF_SHARE = 0.45f
+private const val LEFT_LEAF_START = 0.35f
+private const val RIGHT_LEAF_START = 0.55f

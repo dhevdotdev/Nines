@@ -9,10 +9,13 @@ plugins {
     alias(libs.plugins.androidx.room)
     alias(libs.plugins.androidx.baselineprofile)
     alias(libs.plugins.detekt)
+    alias(libs.plugins.roborazzi)
     jacoco
 }
 
 tasks.withType<Test>().configureEach {
+    // Narrows ScreenMatrixTest to a comma-separated list of screens: -Pnines.render.only=home,detail_boolean
+    providers.gradleProperty("nines.render.only").orNull?.let { systemProperty("nines.render.only", it) }
     extensions.configure<JacocoTaskExtension> {
         isIncludeNoLocationClasses = true
         excludes = listOf("jdk.internal.*")
@@ -22,7 +25,7 @@ tasks.withType<Test>().configureEach {
 android {
     namespace = "dev.dhev.nines"
     compileSdk {
-        version = release(37)
+        version = release(37) { minorApiLevel = 1 }
     }
 
     defaultConfig {
@@ -46,6 +49,11 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
         isCoreLibraryDesugaringEnabled = true
+    }
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+        }
     }
     buildFeatures {
         compose = true
@@ -85,7 +93,6 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.materialKolor)
     implementation(libs.reorderable)
-    implementation(libs.androidx.ui.text.google.fonts)
 
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
@@ -110,6 +117,12 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.roborazzi.junit.rule)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)

@@ -1,8 +1,6 @@
 package dev.dhev.nines.ui.habits
 
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -41,7 +39,7 @@ internal fun EmptyInsightsState(accent: Color) {
     LaunchedEffect(Unit) { started = true }
     val progress by animateFloatAsState(
         targetValue = if (started) 1f else 0f,
-        animationSpec = tween(900, easing = FastOutSlowInEasing),
+        animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(),
         label = "insightsDots",
     )
 

@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,6 +21,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularWavyProgressIndicator
@@ -174,21 +176,23 @@ fun NumericEntryEditor(
             )
 
             Spacer(Modifier.height(Spacing.default))
-            Row(
+            // Flows onto a second line at large font sizes instead of squeezing "Save" mid-word.
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(Spacing.small),
             ) {
                 if (onClear != null && initialValue != null) {
                     TextButton(onClick = onClear) { Text("Clear entry") }
-                } else {
-                    Spacer(Modifier.width(1.dp))
                 }
-                Row {
+                Row(modifier = Modifier.weight(1f, fill = false)) {
+                    Spacer(Modifier.weight(1f))
                     TextButton(onClick = onDismiss) { Text("Cancel") }
                     Spacer(Modifier.width(Spacing.small))
                     Button(
                         onClick = { text.toDoubleOrNull()?.let(onConfirm) },
                         enabled = text.isNotEmpty() && text.toDoubleOrNull() != null,
+                        shapes = ButtonDefaults.shapes(),
                     ) { Text("Save") }
                 }
             }
