@@ -1,31 +1,29 @@
 #!/usr/bin/env python3
-"""Seed the connected device's Nines database with six habits and about 60 days of history.
+"""Seed Nines in apksim with six habits and about 60 days of history.
 
-Run after launch.sh (the app must have created its database). Used for screenshots and for
-driving past dates and numeric habits. Replaces whatever habits are on the device.
+Run after `launch.sh --apksim`. Used for screenshots and for driving past dates and numeric
+habits. It replaces every habit, so it refuses to run against an attached device.
 
   seed.py
 """
-import os, random, sqlite3, subprocess, tempfile, time
+import os, random, shutil, sqlite3, sys, tempfile, time
 
-ADB = os.environ.get("ADB") or os.path.expanduser("~/Library/Android/sdk/platform-tools/adb")
-PKG = "dev.dhev.nines"
+from target import DB_FILES, Apksim, current
+
 DAYS = 60
-
-def adb(*a, **k):
-    return subprocess.run([ADB, *a], check=True, **k)
 
 def argb(v):
     return v - (1 << 32) if v >= 1 << 31 else v
 
-adb("shell", "am", "force-stop", PKG)
+target = current()
+if not isinstance(target, Apksim):
+    sys.exit("seed.py replaces every habit, so it only runs in apksim: run launch.sh --apksim first")
+target.stop()
 tmp = tempfile.mkdtemp()
 db_path = os.path.join(tmp, "nines.db")
-for name in ("nines.db", "nines.db-wal", "nines.db-shm"):
-    with open(os.path.join(tmp, name), "wb") as f:
-        adb("exec-out", "run-as", PKG, "cat", f"databases/{name}", stdout=f)
+target.pull_db(tmp)
 
-today = int(adb("shell", "date", "+%s", capture_output=True, text=True).stdout) // 86400
+today = int(time.time()) // 86400
 now_ms = int(time.time() * 1000)
 start = today - DAYS
 con = sqlite3.connect(db_path)
@@ -77,9 +75,9 @@ con.commit()
 con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
 con.close()
 
-adb("push", db_path, "/data/local/tmp/nines-seed.db")
-adb("shell", "run-as", PKG, "rm", "-f", "databases/nines.db-wal", "databases/nines.db-shm")
-adb("shell", f"run-as {PKG} cp /data/local/tmp/nines-seed.db databases/nines.db")
-adb("shell", "rm", "/data/local/tmp/nines-seed.db")
-adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity")
+for name in DB_FILES:
+    (target.databases() / name).unlink(missing_ok=True)
+shutil.copy(db_path, target.databases())
+shutil.rmtree(tmp)
+target.restart()
 print(f"seeded {len(habits)} habits over {DAYS} days")

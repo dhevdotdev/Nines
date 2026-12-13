@@ -4,11 +4,11 @@ Four pages shown on a fresh install, replayable from Settings.
 
 ## How to get to it (user POV)
 
-Launch on a clean data dir (`launch.sh` does this). Replay later from Settings, "How Nines works".
+Launch on a clean data dir (`launch.sh --apksim` does this). Replay later from Settings, "How Nines works".
 
 ## Driving it with ui.py
 
-`ui.py dump` on first launch shows `Build a reliable routine`, `1 of 4`, `Next` and `Skip`. `ui.py tap Skip` lands on the homepage.
+`ui.py dump` on first launch shows `Build a reliable routine`, `Page 1 of 4`, `Next` and `Skip`. `ui.py tap Skip` lands on the homepage.
 
 Proof: after Skip the homepage dump shows `Nothing tracked yet` and `Add a habit`.
 
