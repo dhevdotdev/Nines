@@ -60,4 +60,4 @@ Write to a scratch folder outside the repository.
 
 ## Cleanup
 
-`scripts/cleanup.sh` stops the app, and in apksim ends the simulator. Evidence stays in your scratch folder.
+`scripts/cleanup.sh` ends the simulator. On a phone it only returns to the home screen: a force-stop would cancel the reminders until Nines is next opened. Evidence stays in your scratch folder.

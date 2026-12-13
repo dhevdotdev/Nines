@@ -5,7 +5,7 @@
   target.py launch <apk> [--apksim]
                                   install and start Nines on an attached device, else in apksim
   target.py pull-db <dir>         copy the Room database into <dir>
-  target.py stop                  stop Nines
+  target.py stop                  leave Nines on a device, end it in apksim
 
 launch records its target and every other script uses only that one, so a crash in apksim
 never redirects taps to an attached phone. With several devices attached, set ANDROID_SERIAL.
@@ -51,16 +51,32 @@ class Device:
         return r.stdout
 
     def launch(self, apk):
-        if f"package:{PKG}\n" in self.adb("shell", "pm", "list", "packages", PKG):
-            self.back_up()
+        installed = f"package:{PKG}\n" in self.adb("shell", "pm", "list", "packages", PKG)
+        if installed and DB_FILES[0] not in self.databases():
+            sys.exit(
+                "Nines is already on this device and its habits cannot be read, as with a release build. "
+                "Nothing on the device changed. Run launch.sh --apksim instead."
+            )
+        try:
+            if installed:
+                self.back_up()
+            self.install(apk)
+        except BaseException:
+            self.open(check=False)
+            raise
+        self.open()
+
+    def open(self, check=True):
+        """Opening Nines also reschedules its reminders, which Android cancels on a force-stop."""
+        self.adb("shell", "am", "start", "-W", "-n", ACTIVITY, check=check)
+
+    def install(self, apk):
         r = subprocess.run([self.adb_path, "-s", self.name, "install", "-r", apk], capture_output=True, text=True)
         if r.returncode:
             sys.exit(
-                f"install failed, nothing on the device changed: {(r.stderr or r.stdout).strip()}\n"
-                "A release-signed Nines rejects a debug build. Uninstalling it would delete its habits: "
-                "run launch.sh --apksim instead."
+                f"install failed, the installed Nines is unchanged: {(r.stderr or r.stdout).strip()}\n"
+                "Uninstalling Nines would delete its habits: run launch.sh --apksim instead."
             )
-        self.adb("shell", "am", "start", "-W", "-n", ACTIVITY)
 
     def back_up(self):
         self.adb("shell", "am", "force-stop", PKG)
@@ -68,18 +84,18 @@ class Device:
         dest = tempfile.mkdtemp(prefix=f"backup-{time.strftime('%Y%m%d-%H%M%S')}-", dir=STATE)
         try:
             self.pull_db(dest)
-        except SystemExit:
+        except SystemExit as e:
             shutil.rmtree(dest)
-            sys.exit(
-                "Nines is already on this device and its habits could not be backed up, so nothing was installed. "
-                "Run launch.sh --apksim instead."
-            )
+            sys.exit(f"Nothing was installed, because the backup failed: {e}. Run launch.sh --apksim instead.")
         print(f"backed up the device's habits to {dest}")
 
+    def databases(self):
+        return self.adb("shell", "run-as", PKG, "ls", "databases", check=False).split()
+
     def pull_db(self, dest):
-        present = self.adb("shell", "run-as", PKG, "ls", "databases").split()
+        present = self.databases()
         if DB_FILES[0] not in present:
-            sys.exit(f"no {DB_FILES[0]} on {self.name}")
+            sys.exit(f"no readable {DB_FILES[0]} on {self.name}")
         for f in DB_FILES:
             if f in present:
                 (Path(dest) / f).write_bytes(self.adb("exec-out", "run-as", PKG, "cat", f"databases/{f}", text=False))
@@ -114,7 +130,7 @@ class Device:
         Path(path).write_bytes(self.adb("exec-out", "screencap", "-p", text=False))
 
     def stop(self):
-        self.adb("shell", "am", "force-stop", PKG)
+        self.adb("shell", "input", "keyevent", "KEYCODE_HOME")
 
 
 class Apksim:
