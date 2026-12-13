@@ -14,7 +14,7 @@ The rail sits under the title on the homepage. Tap a day.
 
 ## Driving it with ui.py
 
-`ui.py tap "Tuesday, November 10"`, wait 2s, `ui.py dump`. Return with `ui.py tap "Wednesday, November 11"` (today) or the `Jump to today` button. Day labels carry the real date, so compute them from the device date (`adb shell date`).
+`ui.py tap "Tuesday, November 10"`, wait 2s, `ui.py dump`. Return with `ui.py tap "Wednesday, November 11"` (today) or the `Jump to today` button. Day labels carry the real date, so read them from `ui.py dump`.
 
 Proof: the dump shows `Viewing Tue, Nov 10` and the `Reorder habits` node's description becomes `Reorder habits unavailable for past dates`.
 

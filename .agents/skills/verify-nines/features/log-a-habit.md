@@ -13,10 +13,10 @@ From an empty list, tap "Add a habit". With habits present, tap the plus button 
 
 ## Driving it with ui.py
 
-1. Fresh install, `ui.py tap Skip`.
+1. `launch.sh --apksim`, then `ui.py tap Skip`.
 2. `ui.py tap "Add a habit"`, wait 2s.
-3. `ui.py tap Name`, then `adb shell input text Meditate`, then `adb shell input keyevent 4` to close the keyboard.
-4. `adb shell input swipe 540 1900 540 500 300`, then `ui.py tap "Add habit"`.
+3. `ui.py tap Name`, then `ui.py type Meditate`. On a phone, `ui.py back` closes the keyboard.
+4. `ui.py swipe 540 1900 540 500 300`, then `ui.py tap "Add habit"`.
 5. `ui.py dump` shows `Meditate`, `Not logged` and `Mark Meditate complete`.
 6. `ui.py tap "Mark Meditate complete"`.
 
@@ -24,6 +24,6 @@ Proof: the dump shows `Done`, `Mark Meditate incomplete` and `All done for today
 
 ## Gotchas
 
-- Name the habit one word. Longer typed text picks up keyboard autocomplete (`Read 10 pages` became `Read 10 pages gym`).
+- On a phone, name the habit one word. Longer typed text picks up keyboard autocomplete (`Read 10 pages` became `Read 10 pages gym`).
 - The sheet's save button is `Add habit`, the same label as the plus button on the list.
 - A numeric (Measurable) habit opens the numeric editor instead of toggling. That path is not mapped yet.

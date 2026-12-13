@@ -39,4 +39,4 @@ Single-context: one `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agen
 
 ### Verification
 
-Use the `verify-nines` skill (`.agents/skills/verify-nines/`) to run the app on an emulator and prove a change works.
+Use the `verify-nines` skill (`.agents/skills/verify-nines/`) to run the app on an attached phone or in apksim and prove a change works.

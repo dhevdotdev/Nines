@@ -22,3 +22,5 @@ local.properties
 .vscode/
 .kotlin/
 *.class
+
+__pycache__/
