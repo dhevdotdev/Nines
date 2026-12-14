@@ -11,7 +11,7 @@ See `docs/architecture.md` for how the code is laid out, `GLOSSARY.md` for domai
 - Unit tests: `./gradlew :app:testDebugUnitTest`
 - Format: `./gradlew spotlessApply` (ktlint); static analysis: `./gradlew :app:detekt`; Android lint: `./gradlew :app:lintDebug`
 - Coverage floor for `scoring/`: `./gradlew :app:jacocoDebugUnitTestCoverageVerification`
-- Instrumented tests (device or emulator): `./gradlew :app:connectedDebugAndroidTest`
+- Instrumented tests: `.agents/skills/verify-nines/scripts/instrumented.sh` (apksim, no device needed), or `./gradlew :app:connectedDebugAndroidTest` on a device whose Nines data you can lose: Gradle uninstalls the app afterwards
 - Run and prove a change in the real app: use the `verify-nines` skill.
 - Release: bump `versionCode`/`versionName`, merge to `main`, then push a `v*` tag. `release.yml` builds a shrunk APK signed with the key in the `NINES_KEYSTORE_*` and `NINES_KEY_*` repository secrets; the key's only other copy is the owner's backup, and losing both means no update can install over Nines. `instrumented.yml` smoke-tests the shrunk build on an emulator (`ReleaseSmokeTest`).
 

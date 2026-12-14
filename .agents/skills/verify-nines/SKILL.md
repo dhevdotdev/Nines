@@ -25,7 +25,9 @@ Run `.agents/skills/verify-nines/scripts/doctor.sh`. Every line must say `ok`. A
 Pick the target by what the change needs:
 
 - **`--apksim`**: onboarding, seeded history, and anything that creates or edits habits.
-- **Phone**: reminders, notifications, haptics, the soft keyboard, system bars, and how motion feels. apksim fakes the system services behind these, so a pass there proves nothing about them.
+- **Phone**: haptics, the soft keyboard, system bars, how motion feels, and whether a reminder arrives while the phone is idle or saving battery.
+
+apksim runs the real Android 17 framework over simulated system services. Reminders do fire there and `android apksim -- dumpsys --instance nines-verify notification` (with `ANDROID_CLI_APKSIM=1`) lists what they post, which proves Nines' own reminder logic. It grants every permission unless started with `--deny-permissions`, and says nothing about older Android versions or a phone's speed.
 
 A phone can hold real habits. Add your own habit, act only on that one, and delete it when you finish. If `launch.sh` refuses to install, use `--apksim`; uninstalling Nines would delete its habits.
 
@@ -55,6 +57,7 @@ Write to a scratch folder outside the repository.
 
 - Screenshots: `ui.py shot <scratch>/name.png`, taken before and after the action.
 - State: `scripts/db.sh "select * from entries;"` reads the Room database. A claim about an Entry needs its row (`state`, `date`, `numericValue`), not only what the card says. `date` is days since the epoch.
+- `scripts/instrumented.sh` runs the instrumented tests in apksim, or one class when given its full name. They cover Room, migrations, reminder notifications and Compose semantics on Android 17 only; CI repeats them, except the reminder ones, on an Android 14 emulator.
 - `./gradlew :app:testDebugUnitTest` is the regression pin for scoring and presentation logic. It does not prove anything a user sees.
 - A run that could not complete is inconclusive, not a pass. Say which target you used.
 
