@@ -6,6 +6,10 @@ A separate `:benchmark` Gradle module (`com.android.test` plugin, `androidx.benc
 
 **Consequences — read before reporting "still janky"**: Baseline Profiles only benefit `release`-type builds (and pre-compiled/installed-from-store builds in general). The `debug` variant used for day-to-day on-device testing sees zero benefit from this profile — that's expected, not a regression, and isn't a signal the fix didn't work.
 
+## Keeping it fresh
+
+A profile only helps the code it names. After changing the main screens, run the "Baseline profile" workflow, download its artifact and commit it. It records from `nonMinifiedRelease`, which must keep source class names, and fails when a main screen is missing. In December 2026 the shipped profile turned out to predate the redesign, because the old recorder stopped at onboarding without failing.
+
 ## Operational verification
 
 This distinction is easy to miss because the debug APK is the normal handoff

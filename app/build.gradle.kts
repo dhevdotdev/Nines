@@ -34,8 +34,8 @@ android {
         applicationId = "dev.dhev.nines"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "1.3.2"
+        versionCode = 9
+        versionName = "1.3.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -78,6 +78,15 @@ android {
 
 room {
     schemaDirectory("$projectDir/schemas")
+}
+
+androidComponents {
+    // The profile must name classes as the source does. The baseline profile plugin turns shrinking
+    // off for this build type through the older flag, which `optimization { enable }` overrides.
+    beforeVariants(selector().withBuildType("nonMinifiedRelease")) {
+        it.isMinifyEnabled = false
+        it.shrinkResources = false
+    }
 }
 
 baselineProfile {
