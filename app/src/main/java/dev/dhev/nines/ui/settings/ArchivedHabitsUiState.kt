@@ -16,4 +16,8 @@ sealed interface ArchivedHabitsAction {
     data class RestoreHabit(
         val habitId: Long,
     ) : ArchivedHabitsAction
+
+    data class DeleteHabit(
+        val habitId: Long,
+    ) : ArchivedHabitsAction
 }

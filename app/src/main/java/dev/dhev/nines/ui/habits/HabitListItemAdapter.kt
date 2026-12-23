@@ -29,6 +29,7 @@ fun habitListItemFromSnapshot(snapshot: HabitRepository.HabitTimelineSnapshot): 
         completed = selectedEntry?.state == TimelineEntryState.COMPLETED,
         currentScore = timeline.score,
         currentStreak = timeline.currentStreak,
+        streakUnit = timeline.streakUnit,
         currentValue = selectedEntry?.numericValue,
         targetValue = selectedSchedule?.targetValue,
         targetKind =

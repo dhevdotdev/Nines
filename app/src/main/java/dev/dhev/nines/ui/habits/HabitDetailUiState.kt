@@ -3,6 +3,7 @@ package dev.dhev.nines.ui.habits
 import dev.dhev.nines.data.local.entity.HabitType
 import dev.dhev.nines.data.local.entity.TargetKind
 import dev.dhev.nines.scoring.StreakRun
+import dev.dhev.nines.scoring.StreakUnit
 import java.time.LocalDate
 
 data class HabitDetailUiState(
@@ -19,6 +20,7 @@ data class HabitDetailUiState(
     val currentScore: Double = 0.0,
     val currentStreak: Int = 0,
     val bestStreak: Int = 0,
+    val streakUnit: StreakUnit = StreakUnit.DAYS,
     val totalCompletions: Int = 0,
     val completed: Boolean = false,
     val currentValue: Double? = null,

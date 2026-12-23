@@ -38,6 +38,10 @@ internal class FakeHabitDao(
 
     override suspend fun insert(habit: HabitEntity): Long = habit.id
 
+    override suspend fun deleteArchived(habitId: Long) {
+        if (habit.value?.id == habitId && habit.value?.archivedAt != null) habit.value = null
+    }
+
     override suspend fun update(habit: HabitEntity) {
         this.habit.value = habit
     }

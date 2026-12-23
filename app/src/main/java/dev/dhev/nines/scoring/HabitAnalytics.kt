@@ -41,6 +41,7 @@ data class HabitAnalytics(
     val numericTotal: Double?,
     val numericAverage: Double?,
     val recordProgress: RecordProgress,
+    val streakUnit: StreakUnit = StreakUnit.DAYS,
 )
 
 /** Computes detail-only statistics without depending on Compose, Room, or ViewModel state. */
@@ -75,6 +76,7 @@ fun computeHabitAnalytics(input: HabitAnalyticsInput): HabitAnalytics {
         numericTotal = numeric?.first,
         numericAverage = numeric?.second,
         recordProgress = recordProgress(bestStreak, runAnalysis.currentStreak),
+        streakUnit = runAnalysis.streakUnit,
     )
 }
 

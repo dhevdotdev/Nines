@@ -306,7 +306,7 @@ private fun SelectedDateStatus(
                     modifier = Modifier.size(14.dp),
                 )
                 Text(
-                    text = "${item.currentStreak} day streak",
+                    text = "${item.currentStreak} ${item.streakUnit.singular} streak",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

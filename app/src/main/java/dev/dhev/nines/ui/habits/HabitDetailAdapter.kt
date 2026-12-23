@@ -57,6 +57,7 @@ internal fun habitDetailUiState(
         currentScore = timeline.score,
         currentStreak = analytics.currentStreak,
         bestStreak = analytics.bestStreak,
+        streakUnit = analytics.streakUnit,
         totalCompletions = analytics.totalCompletions,
         completed = selectedEntry?.state == TimelineEntryState.COMPLETED,
         currentValue = selectedEntry?.numericValue,
@@ -115,7 +116,7 @@ private fun cycleProgress(
 private fun recordProgressLabel(analytics: HabitAnalytics): String? = when (analytics.recordProgress) {
     RecordProgress.NONE -> null
     RecordProgress.CURRENT_RECORD -> "You're on your longest streak yet"
-    else -> "${analytics.bestStreak - analytics.currentStreak} days to beat your record of ${analytics.bestStreak}"
+    else -> "${streakLength(analytics.bestStreak - analytics.currentStreak, analytics.streakUnit)} to match your record of ${analytics.bestStreak}"
 }
 
 /** Builds the calendar data used only by the detail history presentation. */

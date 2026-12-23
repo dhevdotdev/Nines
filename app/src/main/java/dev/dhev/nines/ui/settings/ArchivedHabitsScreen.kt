@@ -5,19 +5,20 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Inventory2
-import androidx.compose.material.icons.filled.Unarchive
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -31,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.toShape
@@ -63,6 +65,7 @@ fun ArchivedHabitsScreen(
     modifier: Modifier = Modifier,
 ) {
     val page = MaterialTheme.colorScheme.surfaceContainer
+    var deleting by remember { mutableStateOf<ArchivedHabitItem?>(null) }
     Scaffold(
         modifier = modifier,
         containerColor = page,
@@ -96,7 +99,7 @@ fun ArchivedHabitsScreen(
             ) {
                 item(key = "supporting") {
                     Text(
-                        text = "Archived habits keep their full history. Restore one to put it back on your list.",
+                        text = "Archived habits keep their full history. Restore one to put it back on your list, or delete it for good.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(start = Spacing.default, end = Spacing.default, bottom = Spacing.default),
@@ -107,6 +110,7 @@ fun ArchivedHabitsScreen(
                         habit = habit,
                         shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
                         onRestore = { onAction(ArchivedHabitsAction.RestoreHabit(habit.id)) },
+                        onDelete = { deleting = habit },
                         modifier =
                         Modifier.animateItem(
                             fadeInSpec = motion.defaultEffectsSpec(),
@@ -118,6 +122,42 @@ fun ArchivedHabitsScreen(
             }
         }
     }
+
+    deleting?.let { habit ->
+        DeleteHabitDialog(
+            name = habit.name,
+            onConfirm = {
+                onAction(ArchivedHabitsAction.DeleteHabit(habit.id))
+                deleting = null
+            },
+            onDismiss = { deleting = null },
+        )
+    }
+}
+
+@Composable
+internal fun DeleteHabitDialog(
+    name: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val haptics = LocalHapticFeedback.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
+        title = { Text("Delete $name?", textAlign = TextAlign.Center) },
+        text = { Text("This removes the habit and its whole history. You can't undo it.") },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                    onConfirm()
+                },
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            ) { Text("Delete habit") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Keep it") } },
+    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -126,6 +166,7 @@ private fun ArchivedHabitRow(
     habit: ArchivedHabitItem,
     shapes: ListItemShapes,
     onRestore: () -> Unit,
+    onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = rememberHabitColors(Color(habit.color))
@@ -154,27 +195,30 @@ private fun ArchivedHabitRow(
             }
         },
         trailingContent = {
-            // Disabled the instant it's tapped rather than waiting on the restore to land: the
-            // row is about to leave this list anyway, so a double tap could only restore twice.
-            FilledTonalButton(
-                onClick = {
-                    if (!restored) {
-                        restored = true
-                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                        onRestore()
-                    }
-                },
-                enabled = !restored,
-                shapes = ButtonDefaults.shapes(),
-                modifier = Modifier.semantics { contentDescription = "Restore ${habit.name}" },
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Unarchive,
-                    contentDescription = null,
-                    modifier = Modifier.size(ButtonDefaults.SmallIconSize),
-                )
-                Spacer(Modifier.width(Spacing.small))
-                Text("Restore")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                // Disabled the instant it's tapped rather than waiting on the restore to land: the
+                // row is about to leave this list anyway, so a double tap could only restore twice.
+                FilledTonalButton(
+                    onClick = {
+                        if (!restored) {
+                            restored = true
+                            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                            onRestore()
+                        }
+                    },
+                    enabled = !restored,
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier.semantics { contentDescription = "Restore ${habit.name}" },
+                ) {
+                    Text("Restore")
+                }
+                IconButton(onClick = onDelete) {
+                    Icon(
+                        imageVector = Icons.Outlined.Delete,
+                        contentDescription = "Delete ${habit.name}",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         },
     ) {

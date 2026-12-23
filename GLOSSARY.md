@@ -32,12 +32,12 @@ A habit's current compliance level, computed as an exponentially-weighted moving
 _Avoid_: Percentage, rate — as the name for this value; those describe flat-window math, which Score deliberately isn't.
 
 **Streak** / **Gap**:
-A consecutive run of completed (streak) or missed (gap) days, computed on demand from entries, never persisted as a stored count.
+A Streak is unbroken time keeping the Schedule: consecutive weeks (Sunday to Saturday) that hit the target for a "times per week" Habit, consecutive days otherwise, where rest days an "every N days" Schedule allows do not break it. The week or day in progress never counts as failed. A Gap is a run of days without a completion. Both are computed on demand from entries, never persisted as a stored count.
 _Avoid_: Persisting streak length as a field on the habit.
 
 **Archive**:
 Soft-removing a habit from the active list (`archivedAt` set on the entity) without touching its history. Restorable from Settings → Archived Habits.
-_Avoid_: Delete — nothing is ever hard-deleted through the app's own delete/swipe-to-archive UI, even though the UI affordance (icon, action name) sometimes still says "delete."
+_Avoid_: Delete — nothing is hard-deleted from the active list; only the confirmed Delete on the Archived Habits screen removes a Habit for good, even though the UI affordance (icon, action name) sometimes still says "delete."
 
 An archived Habit has no active Reminder. Restoring it resumes its configured Reminder.
 

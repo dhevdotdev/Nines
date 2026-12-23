@@ -250,7 +250,7 @@ fun HabitDetailScreen(
             // already fully represented by the "current streak" stat above, so a one-row list
             // here would just repeat it instead of adding anything.
             val showStreaks = uiState.topStreaks.size > 1 ||
-                uiState.topStreaks.firstOrNull()?.end != uiState.today
+                uiState.topStreaks.firstOrNull()?.length != uiState.currentStreak
             if (uiState.topStreaks.isNotEmpty() && showStreaks) {
                 Spacer(Modifier.height(Spacing.extraLarge))
                 Text(
@@ -264,6 +264,7 @@ fun HabitDetailScreen(
                         StreakRow(
                             rank = index + 1,
                             streak = streak,
+                            unit = uiState.streakUnit,
                             fraction = (streak.length.toFloat() / longestStreak).coerceIn(0.12f, 1f),
                             accent = colors.accent,
                             today = uiState.today,

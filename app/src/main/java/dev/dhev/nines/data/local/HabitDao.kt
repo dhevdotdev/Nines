@@ -33,6 +33,9 @@ interface HabitDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(habit: HabitEntity): Long
 
+    @Query("DELETE FROM habits WHERE id = :habitId AND archivedAt IS NOT NULL")
+    suspend fun deleteArchived(habitId: Long)
+
     @Update
     suspend fun update(habit: HabitEntity)
 

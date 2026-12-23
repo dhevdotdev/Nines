@@ -81,6 +81,7 @@ import dev.dhev.nines.data.local.entity.EntryState
 import dev.dhev.nines.data.local.entity.HabitType
 import dev.dhev.nines.data.local.entity.TargetKind
 import dev.dhev.nines.scoring.StreakRun
+import dev.dhev.nines.scoring.StreakUnit
 import dev.dhev.nines.ui.theme.HabitPalette
 import dev.dhev.nines.ui.theme.Spacing
 import dev.dhev.nines.ui.theme.contrastingIconColor
@@ -308,6 +309,7 @@ fun cycleProgressLabel(uiState: HabitDetailUiState): String? {
 fun StreakRow(
     rank: Int,
     streak: StreakRun,
+    unit: StreakUnit,
     fraction: Float,
     accent: Color,
     today: LocalDate,
@@ -367,7 +369,7 @@ fun StreakRow(
                     modifier = Modifier.weight(1f),
                 )
                 Text(
-                    text = if (streak.length == 1) "1 day" else "${streak.length} days",
+                    text = streakLength(streak.length, unit),
                     style = MaterialTheme.typography.labelMediumEmphasized,
                     color = accent,
                 )
