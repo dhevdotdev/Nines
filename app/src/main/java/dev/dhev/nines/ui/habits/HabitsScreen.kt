@@ -136,6 +136,8 @@ import java.time.LocalDate
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
+private const val LEADING_ITEMS = 2
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HabitsScreen(
@@ -323,12 +325,12 @@ fun HabitsScreen(
                     )
                 } else {
                     val lazyListState = rememberLazyListState()
-                    // Index 1 accounts for the AllDoneBanner's own always-present item {} slot (index 0)
+                    // The day summary and the week glance each hold an always-present item {} slot (indexes 0 and 1)
                     // ahead of the reorderable habit items - the library's from/to indices are positions
                     // within the whole LazyColumn, not just the reorderable subset.
                     val reorderableState = rememberReorderableLazyListState(lazyListState) { from, to ->
                         orderIds = orderIds.toMutableList().apply {
-                            add(to.index - 1, removeAt(from.index - 1))
+                            add(to.index - LEADING_ITEMS, removeAt(from.index - LEADING_ITEMS))
                         }
                         haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
                     }
@@ -373,6 +375,15 @@ fun HabitsScreen(
                                     )
                                 }
                             }
+                        }
+                        item {
+                            WeekGlance(
+                                habits = visibleHabits,
+                                today = today,
+                                selectedDate = uiState.selectedDate,
+                                onSelectDate = { date -> onAction(HabitsAction.SelectDate(date)) },
+                                modifier = Modifier.padding(bottom = Spacing.medium),
+                            )
                         }
                         items(visibleHabits, key = { it.id }) { item ->
                             ReorderableItem(reorderableState, key = item.id) { isDragging ->

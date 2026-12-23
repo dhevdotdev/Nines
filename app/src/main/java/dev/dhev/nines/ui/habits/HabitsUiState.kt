@@ -3,6 +3,7 @@ package dev.dhev.nines.ui.habits
 import dev.dhev.nines.data.local.entity.EntryState
 import dev.dhev.nines.data.local.entity.HabitType
 import dev.dhev.nines.data.local.entity.TargetKind
+import dev.dhev.nines.scoring.DayMark
 import dev.dhev.nines.scoring.FrequencyProgress
 import java.time.LocalDate
 import java.time.LocalTime
@@ -34,6 +35,8 @@ data class HabitListItem(
     val targetDenominator: Int = 1,
     val frequencyProgress: FrequencyProgress? = null,
     val reminderTime: LocalTime? = null,
+    /** The last seven days ending today, oldest first, independent of the browsed date. */
+    val recentDays: List<DayMark> = emptyList(),
 )
 
 data class HabitsUiState(
