@@ -52,7 +52,7 @@ Your habits stay on your phone unless you choose to export or sync them. Nines h
 - A compact home-screen widget: tick habits off or log a value without opening the app.
 - The week strip on the home screen shows how much of each day you finished.
 - Export all habits and history to a JSON file, and import one back in. Import only adds, so it is safe to repeat.
-- Optional sync keeps a file of your habits up to date in Google Drive or any storage app Android's file picker offers. Scripts and other apps can [read it](docs/habits-file.md), and a new phone can restore from it.
+- Optional sync keeps a file of your habits up to date in Google Drive or any storage app Android's file picker offers. Scripts and other apps can [read it](docs/habits-file.md), and a new phone can restore from it. They can also [log and edit habits](docs/changes-file.md) through a second file, if you choose one.
 - Backs up with Android's device backup.
 
 ## Install

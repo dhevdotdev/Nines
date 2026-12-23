@@ -18,10 +18,12 @@ data class DocumentLabel(
     val storageApp: String?,
 )
 
+enum class DocumentAccess { READ, READ_AND_WRITE }
+
 /** Files the user picked in Android's file picker. A file that is gone or off limits throws [FileNotFoundException]. */
 interface Documents {
     /** Keeps access to [document] across restarts. */
-    suspend fun keepAccess(document: String)
+    suspend fun keepAccess(document: String, access: DocumentAccess)
 
     suspend fun releaseAccess(document: String)
 
@@ -40,8 +42,12 @@ class PickedDocuments(
 ) : Documents {
     private val resolver: ContentResolver get() = context.contentResolver
 
-    override suspend fun keepAccess(document: String) = onDocument(document) {
-        resolver.takePersistableUriPermission(it, READ_AND_WRITE)
+    override suspend fun keepAccess(document: String, access: DocumentAccess) = onDocument(document) {
+        val flags = when (access) {
+            DocumentAccess.READ -> Intent.FLAG_GRANT_READ_URI_PERMISSION
+            DocumentAccess.READ_AND_WRITE -> READ_AND_WRITE
+        }
+        resolver.takePersistableUriPermission(it, flags)
     }
 
     override suspend fun releaseAccess(document: String) = withContext(io) {

@@ -376,7 +376,7 @@ class HabitsFileSyncTest {
     fun `picking an empty file needs no question`() = runBlocking {
         documents.files[FILE] = ""
 
-        assertEquals(PickedFile.Ready, phone.sync.inspect(FILE))
+        assertEquals(PickedFile.Ready(), phone.sync.inspect(FILE))
     }
 
     @Test
@@ -384,7 +384,7 @@ class HabitsFileSyncTest {
         startWith("Read")
         phone.addHabit("Run")
 
-        assertEquals(PickedFile.Ready, phone.sync.inspect(FILE))
+        assertEquals(PickedFile.Ready(), phone.sync.inspect(FILE))
     }
 
     @Test
@@ -403,7 +403,7 @@ class HabitsFileSyncTest {
         val habit = phone.db.habitDao().getAll().single().id
         phone.habits.setNumericEntry(habit, today, 5.0)
         other.backup.import(phone.backup.export())
-        assertEquals(PickedFile.Ready, other.sync.inspect(FILE))
+        assertEquals(PickedFile.Ready(), other.sync.inspect(FILE))
         clock.advance(Duration.ofMinutes(1))
         phone.habits.setNumericEntry(habit, today, 9.0)
         phone.sync.save()

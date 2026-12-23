@@ -73,6 +73,10 @@ class NinesMigrationTest {
             assertTrue(it.moveToFirst())
             assertEquals(0, it.getInt(0))
         }
+        db.query("SELECT COUNT(*) FROM changes").use {
+            assertTrue(it.moveToFirst())
+            assertEquals(0, it.getInt(0))
+        }
     }
 
     @Test

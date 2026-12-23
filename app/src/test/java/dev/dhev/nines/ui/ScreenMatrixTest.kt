@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import dev.dhev.nines.appearance.AppColorSource
 import dev.dhev.nines.data.local.entity.TargetKind
+import dev.dhev.nines.data.sync.ChangesFileProblem
 import dev.dhev.nines.data.sync.HabitsFileProblem
 import dev.dhev.nines.ui.habits.AddHabitSheet
 import dev.dhev.nines.ui.habits.HabitDetailScreen
@@ -18,6 +19,9 @@ import dev.dhev.nines.ui.habits.NumericEntryEditor
 import dev.dhev.nines.ui.onboarding.OnboardingScreen
 import dev.dhev.nines.ui.settings.AppearanceScreen
 import dev.dhev.nines.ui.settings.ArchivedHabitsScreen
+import dev.dhev.nines.ui.settings.ChangesScreen
+import dev.dhev.nines.ui.settings.ChangesUiState
+import dev.dhev.nines.ui.settings.ClearDaysDialog
 import dev.dhev.nines.ui.settings.DeleteHabitDialog
 import dev.dhev.nines.ui.settings.RestoreQuestion
 import dev.dhev.nines.ui.settings.SettingsScreen
@@ -60,7 +64,17 @@ class ScreenMatrixTest {
                 SettingsScreen(onBack = {}, onArchivedHabitsClick = {}, onAppearanceClick = {}, onHowNinesWorksClick = {})
             },
             "sync_off" to { SyncPreview(RenderData.syncOff()) },
-            "sync_on" to { SyncPreview(RenderData.syncOn()) },
+            "sync_on" to { SyncPreview(RenderData.syncOn(), RenderData.changesNone()) },
+            "sync_changes" to { SyncPreview(RenderData.syncOn(), RenderData.changesOn()) },
+            "sync_changes_waiting" to { SyncPreview(RenderData.syncOn(), RenderData.changesWaiting()) },
+            "sync_changes_unreadable" to { SyncPreview(RenderData.syncOn(), RenderData.changesProblem(ChangesFileProblem.NOT_READABLE)) },
+            "sync_changes_paused" to { SyncPreview(RenderData.syncProblem(HabitsFileProblem.OTHER_PHONE), RenderData.changesOn().copy(isPaused = true)) },
+            "sync_clear_days" to {
+                SyncPreview(RenderData.syncOn(), RenderData.changesWaiting())
+                ClearDaysDialog(checkNotNull(RenderData.changesWaiting().file), onAction = {}, onClose = {})
+            },
+            "changes" to { ChangesScreen(uiState = RenderData.changesOn(), onBack = {}) },
+            "changes_empty" to { ChangesScreen(uiState = RenderData.changesNone(), onBack = {}) },
             "sync_missing" to { SyncPreview(RenderData.syncProblem(HabitsFileProblem.CANNOT_OPEN)) },
             "sync_cannot_save" to { SyncPreview(RenderData.syncProblem(HabitsFileProblem.CANNOT_SAVE)) },
             "sync_other_phone" to { SyncPreview(RenderData.syncProblem(HabitsFileProblem.OTHER_PHONE)) },
@@ -154,4 +168,14 @@ class ScreenMatrixTest {
 }
 
 @Composable
-private fun SyncPreview(uiState: SyncUiState) = SyncScreen(uiState = uiState, onAction = {}, onCreateFile = {}, onPickFile = {}, onBack = {})
+private fun SyncPreview(uiState: SyncUiState, changes: ChangesUiState = ChangesUiState()) = SyncScreen(
+    uiState = uiState,
+    changes = changes,
+    onAction = {},
+    onChangesAction = {},
+    onCreateFile = {},
+    onPickFile = {},
+    onPickChangesFile = {},
+    onShowChanges = {},
+    onBack = {},
+)

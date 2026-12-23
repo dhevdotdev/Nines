@@ -2,36 +2,35 @@ package dev.dhev.nines.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.dhev.nines.data.sync.ChangesFileSync
+import dev.dhev.nines.data.sync.ChangesReport
 import dev.dhev.nines.data.sync.HabitsFile
 import dev.dhev.nines.data.sync.HabitsFileLink
 import dev.dhev.nines.data.sync.HabitsFileStore
 import dev.dhev.nines.data.sync.HabitsFileSync
 import dev.dhev.nines.data.sync.PickedFile
 import dev.dhev.nines.data.sync.SaveResult
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Clock
-import java.time.Duration
 import java.time.Instant
 
 class SyncViewModel(
     private val sync: HabitsFileSync,
     store: HabitsFileStore,
-    private val clock: Clock,
+    private val changes: ChangesFileSync,
+    clock: Clock,
 ) : ViewModel() {
     private data class Pending(val document: String, val picked: PickedFile.HasHabits)
 
     private val pending = MutableStateFlow<Pending?>(null)
     private val message = MutableStateFlow<String?>(null)
 
-    val uiState: StateFlow<SyncUiState> = combine(store.link, pending, message, everyMinute()) { link, pending, message, now ->
+    val uiState: StateFlow<SyncUiState> = combine(store.link, pending, message, clock.everyMinute()) { link, pending, message, now ->
         SyncUiState(
             habitsFile = link?.toItem(now),
             question = pending?.picked?.let { RestoreQuestion(it.file.habits.size, it.phoneHasHabits, savedAgo(it.file.savedAt, now)) },
@@ -43,8 +42,8 @@ class SyncViewModel(
         when (action) {
             is SyncAction.FileCreated -> viewModelScope.launch { start(action.document) }
             is SyncAction.FilePicked -> viewModelScope.launch { inspect(action.document) }
-            SyncAction.SaveNow -> viewModelScope.launch { message.value = saveMessage(sync.save()) }
-            SyncAction.StopSaving -> viewModelScope.launch { sync.stop() }
+            SyncAction.SaveNow -> viewModelScope.launch { message.value = saveMessage(changes.sync()) }
+            SyncAction.StopSaving -> viewModelScope.launch { stop() }
             SyncAction.RestoreFromFile -> answer { document, file -> message.value = startMessage(sync.restoreAndStart(document, file)) }
             SyncAction.ReplaceFile -> answer { document, _ -> start(document) }
             SyncAction.DismissQuestion -> pending.value = null
@@ -61,14 +60,20 @@ class SyncViewModel(
 
     private suspend fun inspect(document: String) {
         when (val picked = sync.inspect(document)) {
-            PickedFile.Ready -> start(document)
+            is PickedFile.Ready -> start(document, picked.changes)
             is PickedFile.HasHabits -> pending.value = Pending(document, picked)
             is PickedFile.Refused -> message.value = refusal(picked.reason)
         }
     }
 
-    private suspend fun start(document: String) {
-        message.value = startMessage(sync.start(document))
+    private suspend fun start(document: String, handled: ChangesReport? = null) {
+        message.value = startMessage(sync.start(document, handled))
+    }
+
+    /** Changes need the habits file to report to, so they stop with it. */
+    private suspend fun stop() {
+        changes.stop()
+        sync.stop()
     }
 
     private fun startMessage(result: SaveResult): String = when (result) {
@@ -89,16 +94,8 @@ class SyncViewModel(
         PickedFile.Reason.CANNOT_OPEN -> "Nines couldn't open that file"
     }
 
-    private fun everyMinute(): Flow<Instant> = flow {
-        while (true) {
-            emit(clock.instant())
-            delay(MINUTE_MS)
-        }
-    }
-
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
-        const val MINUTE_MS = 60_000L
     }
 }
 
@@ -110,15 +107,4 @@ private fun HabitsFileLink.toItem(now: Instant) = HabitsFileItem(
     replacedAnEdit = replacedAnEdit,
 )
 
-/** The clock ticks once a minute here, so a save can be a little later than [now]. */
-internal fun savedAgo(at: Instant, now: Instant): String {
-    val age = Duration.between(at, now)
-    return when {
-        age.toMinutes() < 1 -> "Saved just now"
-        age.toHours() < 1 -> "Saved ${count(age.toMinutes(), "minute")} ago"
-        age.toDays() < 1 -> "Saved ${count(age.toHours(), "hour")} ago"
-        else -> "Saved ${count(age.toDays(), "day")} ago"
-    }
-}
-
-private fun count(amount: Long, noun: String) = if (amount == 1L) "1 $noun" else "$amount ${noun}s"
+internal fun savedAgo(at: Instant, now: Instant): String = "Saved ${timeAgo(at, now)}"

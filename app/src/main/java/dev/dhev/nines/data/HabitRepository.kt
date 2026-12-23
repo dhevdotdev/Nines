@@ -32,6 +32,7 @@ import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.OffsetDateTime
+import java.util.UUID
 
 class HabitRepository(
     private val habitDao: HabitDao,
@@ -129,10 +130,12 @@ class HabitRepository(
         unit: String? = null,
         targetValue: Double? = null,
         targetKind: TargetKind? = null,
+        uuid: String = UUID.randomUUID().toString(),
     ): Long {
         val position = habitDao.nextPosition()
         val habitId = habitDao.insert(
             HabitEntity(
+                uuid = uuid,
                 name = name,
                 type = type,
                 unit = unit,

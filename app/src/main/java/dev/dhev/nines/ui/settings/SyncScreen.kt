@@ -40,9 +40,13 @@ import dev.dhev.nines.ui.theme.Spacing
 @Composable
 fun SyncScreen(
     uiState: SyncUiState,
+    changes: ChangesUiState,
     onAction: (SyncAction) -> Unit,
+    onChangesAction: (ChangesAction) -> Unit,
     onCreateFile: () -> Unit,
     onPickFile: () -> Unit,
+    onPickChangesFile: () -> Unit,
+    onShowChanges: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -52,6 +56,12 @@ fun SyncScreen(
         if (uiState.message != null) {
             snackbarHostState.showSnackbar(uiState.message)
             onAction(SyncAction.MessageShown)
+        }
+    }
+    LaunchedEffect(changes.message) {
+        if (changes.message != null) {
+            snackbarHostState.showSnackbar(changes.message)
+            onChangesAction(ChangesAction.MessageShown)
         }
     }
     Scaffold(
@@ -70,7 +80,7 @@ fun SyncScreen(
             )
         },
     ) { innerPadding ->
-        if (!uiState.isLoading) {
+        if (!uiState.isLoading && !changes.isLoading) {
             Column(
                 modifier =
                 Modifier
@@ -84,8 +94,11 @@ fun SyncScreen(
                     if (uiState.habitsFile == null) {
                         ChooseHabitsFileRows(onCreateFile, onPickFile)
                     } else {
-                        HabitsFileRows(uiState.habitsFile, onAction, onPickFile)
+                        HabitsFileRows(uiState.habitsFile, readsChanges = changes.file != null, onAction, onPickFile)
                     }
+                }
+                if (changes.hasHabitsFile) {
+                    AcceptChangesGroup(changes, onChangesAction, onPickChangesFile, onShowChanges)
                 }
                 Text(
                     text = "Nines has no server. The app that stores your file uploads it.",
@@ -125,6 +138,7 @@ private fun ChooseHabitsFileRows(
 @Composable
 private fun HabitsFileRows(
     file: HabitsFileItem,
+    readsChanges: Boolean,
     onAction: (SyncAction) -> Unit,
     onPickFile: () -> Unit,
 ) {
@@ -146,8 +160,8 @@ private fun HabitsFileRows(
             add { shapes ->
                 SettingsMenuRow(
                     icon = Icons.Filled.Sync,
-                    label = "Save now",
-                    supportingText = "Nines also saves after each change",
+                    label = if (readsChanges) "Sync now" else "Save now",
+                    supportingText = if (readsChanges) "Reads new changes, then saves" else "Nines also saves after each change",
                     shapes = shapes,
                     onClick = {
                         haptics.performHapticFeedback(HapticFeedbackType.Confirm)
@@ -160,18 +174,14 @@ private fun HabitsFileRows(
             SettingsMenuRow(
                 icon = Icons.Filled.LinkOff,
                 label = "Stop saving",
-                supportingText = "Keeps the file and your habits",
+                supportingText = if (readsChanges) "Also stops reading changes" else "Keeps the file and your habits",
                 shapes = shapes,
                 onClick = { onAction(SyncAction.StopSaving) },
             )
         }
     }
-    rows.forEachIndexed { index, row -> row(segmentedShapes(index, rows.size)) }
+    SegmentedRows(rows)
 }
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun segmentedShapes(index: Int, count: Int): ListItemShapes = ListItemDefaults.segmentedShapes(index = index, count = count)
 
 @Composable
 private fun HabitsFileStatusRow(

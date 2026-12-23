@@ -4,6 +4,7 @@ import dev.dhev.nines.appearance.AppColorSource
 import dev.dhev.nines.data.local.entity.EntryState
 import dev.dhev.nines.data.local.entity.HabitType
 import dev.dhev.nines.data.local.entity.TargetKind
+import dev.dhev.nines.data.sync.ChangesFileProblem
 import dev.dhev.nines.data.sync.HabitsFileProblem
 import dev.dhev.nines.scoring.DayMark
 import dev.dhev.nines.scoring.FrequencyProgress
@@ -17,6 +18,9 @@ import dev.dhev.nines.ui.habits.HabitsUiState
 import dev.dhev.nines.ui.settings.AppearanceUiState
 import dev.dhev.nines.ui.settings.ArchivedHabitItem
 import dev.dhev.nines.ui.settings.ArchivedHabitsUiState
+import dev.dhev.nines.ui.settings.ChangeItem
+import dev.dhev.nines.ui.settings.ChangesFileItem
+import dev.dhev.nines.ui.settings.ChangesUiState
 import dev.dhev.nines.ui.settings.HabitsFileItem
 import dev.dhev.nines.ui.settings.SyncUiState
 import java.time.LocalDate
@@ -172,6 +176,23 @@ object RenderData {
     fun syncProblem(problem: HabitsFileProblem) = SyncUiState(habitsFile = syncOn().habitsFile?.copy(problem = problem))
 
     fun syncReplacedEdit() = SyncUiState(habitsFile = syncOn().habitsFile?.copy(replacedAnEdit = true))
+
+    fun changesNone() = ChangesUiState(hasHabitsFile = true)
+
+    fun changesOn() = ChangesUiState(
+        hasHabitsFile = true,
+        file = ChangesFileItem("nines-changes.json", "Drive", applied = 3, skipped = 1),
+        changes = listOf(
+            ChangeItem("4", "Set Read to 25 pages on 11 Nov", "Skipped. This phone had something else", isSkipped = true),
+            ChangeItem("3", "Mark Run as done on 11 Nov", "Applied 2 minutes ago", isSkipped = false),
+            ChangeItem("2", "Edit Drink water (name, schedule)", "Applied 1 day ago", isSkipped = false),
+            ChangeItem("1", "Add Stretch", "Applied 3 days ago", isSkipped = false),
+        ),
+    )
+
+    fun changesWaiting() = changesOn().copy(file = changesOn().file?.copy(clearsWaiting = 14, changesWaiting = 16))
+
+    fun changesProblem(problem: ChangesFileProblem) = changesOn().copy(file = changesOn().file?.copy(problem = problem))
 
     fun archivedEmpty() = ArchivedHabitsUiState(isLoading = false)
 }
