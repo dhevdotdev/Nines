@@ -6,6 +6,7 @@ import dev.dhev.nines.data.local.entity.TargetKind
 import dev.dhev.nines.scoring.StreakRun
 import dev.dhev.nines.scoring.StreakUnit
 import java.time.LocalDate
+import java.time.LocalTime
 
 data class HabitDetailUiState(
     val habitId: Long = -1,
@@ -29,6 +30,7 @@ data class HabitDetailUiState(
     val targetKind: TargetKind? = null,
     val targetNumerator: Int = 1,
     val targetDenominator: Int = 1,
+    val reminderTime: LocalTime? = null,
     val cycleCompletions: Int? = null,
     val cycleTarget: Int? = null,
     val cycleWindowDays: Int? = null,
@@ -78,6 +80,7 @@ sealed interface HabitDetailAction {
 
     data class Update(
         val edit: HabitEdit,
+        val reminderTime: LocalTime?,
     ) : HabitDetailAction
 
     data object Delete : HabitDetailAction
