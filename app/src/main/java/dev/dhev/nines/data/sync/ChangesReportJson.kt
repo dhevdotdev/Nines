@@ -6,11 +6,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
 
-/** An unopenable changes file is left out of the report, since the next read may well succeed. */
 internal fun encodeReport(report: ChangesReport): JSONObject {
     val (applied, skipped) = report.handled.partition { it.skipReason == null }
     return JSONObject()
-        .put("fileProblem", report.fileProblem?.takeIf { it != ChangesFileProblem.CANNOT_OPEN }?.name ?: JSONObject.NULL)
+        .put("fileProblem", report.fileProblem?.name ?: JSONObject.NULL)
         .put("waiting", JSONArray(report.waiting.map { JSONObject().put("id", it).put("reason", "ASKING_USER") }))
         .put("applied", JSONArray(applied.map(::encodeHandled)))
         .put("skipped", JSONArray(skipped.map(::encodeHandled)))

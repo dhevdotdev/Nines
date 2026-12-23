@@ -156,7 +156,8 @@ Once Nines reads a changes file, the habits file has a `changes` object:
 | `DIFFERENT_VALUE` | The phone doesn't have what `from` says. `found` says what it has, or is null for an empty day. |
 | `DECLINED` | The user chose to keep the day. |
 
-`fileProblem` is set when Nines applied nothing from the file:
+`fileProblem` is set when Nines applied nothing from the file, and is null again after a good read:
 
+- `CANNOT_OPEN`: two reads in a row failed to open the file. It may have been moved or deleted, or the app that stores it can't reach it. If it lasts, the user has to choose the file again.
 - `NOT_READABLE`: two reads in a row found broken JSON, a change without a usable `id`, or the same `id` twice.
 - `NEWER_VERSION`: `version` is higher than this Nines knows.

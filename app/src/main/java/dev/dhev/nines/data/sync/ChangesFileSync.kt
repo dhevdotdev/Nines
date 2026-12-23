@@ -81,12 +81,12 @@ class ChangesFileSync(
         val contents = try {
             codec.decode(documents.read(link.document))
         } catch (_: IOException) {
-            return link.copy(problem = ChangesFileProblem.CANNOT_OPEN)
+            return link.afterFailedRead(ChangesFileProblem.CANNOT_OPEN)
         }
         return when (contents) {
             is ChangesFileContents.Readable -> handle(link, contents.changes, clear)
-            ChangesFileContents.NewerVersion -> link.copy(problem = ChangesFileProblem.NEWER_VERSION, unreadable = false)
-            ChangesFileContents.Unreadable -> link.copy(problem = if (link.unreadable) ChangesFileProblem.NOT_READABLE else link.problem, unreadable = true)
+            ChangesFileContents.NewerVersion -> link.copy(problem = ChangesFileProblem.NEWER_VERSION, lastReadFailed = false)
+            ChangesFileContents.Unreadable -> link.afterFailedRead(ChangesFileProblem.NOT_READABLE)
         }
     }
 
@@ -94,7 +94,7 @@ class ChangesFileSync(
         val new = applier.unhandled(listed)
         val clears = new.filter { it.request is ChangeRequest.ClearEntry }
         val (answered, unanswered) = clears.partition { clear != null && it.id in link.waiting }
-        val readable = link.copy(problem = null, unreadable = false, waiting = emptyList(), clearsWaiting = 0)
+        val readable = link.copy(problem = null, lastReadFailed = false, waiting = emptyList(), clearsWaiting = 0)
         if (unanswered.size > MAX_CLEARS) return readable.copy(waiting = new.map { it.id }, clearsWaiting = clears.size)
         val declined = if (clear == false) answered else emptyList()
         applier.decline(declined)
@@ -106,6 +106,9 @@ class ChangesFileSync(
         const val MAX_CLEARS = 10
     }
 }
+
+/** One failed read can be a copy still on its way, so only a second in a row is a problem. */
+private fun ChangesFileLink.afterFailedRead(found: ChangesFileProblem) = copy(problem = if (lastReadFailed) found else problem, lastReadFailed = true)
 
 internal val HabitsFileProblem?.pausesChanges: Boolean
     get() = when (this) {

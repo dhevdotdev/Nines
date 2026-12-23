@@ -21,8 +21,7 @@ data class ChangesFileLink(
     val name: String? = null,
     val storageApp: String? = null,
     val problem: ChangesFileProblem? = null,
-    /** The last read made no sense. One such read can be a copy still being written. */
-    val unreadable: Boolean = false,
+    val lastReadFailed: Boolean = false,
     /** Ids of the changes held back until the user agrees to clear [clearsWaiting] Entries. */
     val waiting: List<String> = emptyList(),
     val clearsWaiting: Int = 0,
@@ -42,7 +41,7 @@ class ChangesFileStore(
             link.name?.let { stored[nameKey] = it }
             link.storageApp?.let { stored[storageAppKey] = it }
             link.problem?.let { stored[problemKey] = it.name }
-            stored[unreadableKey] = link.unreadable
+            stored[lastReadFailedKey] = link.lastReadFailed
             stored[waitingKey] = JSONArray(link.waiting).toString()
             stored[clearsWaitingKey] = link.clearsWaiting
         }
@@ -59,7 +58,7 @@ class ChangesFileStore(
             name = stored[nameKey],
             storageApp = stored[storageAppKey],
             problem = stored[problemKey]?.let { name -> ChangesFileProblem.entries.find { it.name == name } },
-            unreadable = stored[unreadableKey] ?: false,
+            lastReadFailed = stored[lastReadFailedKey] ?: false,
             waiting = List(waiting.length()) { waiting.getString(it) },
             clearsWaiting = stored[clearsWaitingKey] ?: 0,
         )
@@ -70,7 +69,7 @@ class ChangesFileStore(
         val nameKey = stringPreferencesKey("name")
         val storageAppKey = stringPreferencesKey("storage_app")
         val problemKey = stringPreferencesKey("problem")
-        val unreadableKey = booleanPreferencesKey("unreadable")
+        val lastReadFailedKey = booleanPreferencesKey("last_read_failed")
         val waitingKey = stringPreferencesKey("waiting")
         val clearsWaitingKey = intPreferencesKey("clears_waiting")
     }

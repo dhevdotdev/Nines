@@ -380,14 +380,27 @@ class ChangesFileSyncTest {
     }
 
     @Test
-    fun `a missing file is noticed, and reading resumes when it returns`() = runBlocking {
+    fun `a file missing twice in a row is reported, and reading resumes when it returns`() = runBlocking {
         documents.files -= CHANGES
         phone.changes.sync()
-        assertEquals(ChangesFileProblem.CANNOT_OPEN, phone.changesStore.current()?.problem)
+        assertTrue(report().isNull("fileProblem"))
+        phone.changes.sync()
+        assertEquals("CANNOT_OPEN", report().getString("fileProblem"))
 
         send(setEntry("a", run, """{"state":"COMPLETED"}"""))
-        assertNull(phone.changesStore.current()?.problem)
+        assertTrue(report().isNull("fileProblem"))
         assertNotNull(entry(run))
+    }
+
+    @Test
+    fun `a good read between two failed ones clears the count`() = runBlocking {
+        documents.files -= CHANGES
+        phone.changes.sync()
+        send()
+        documents.files -= CHANGES
+        phone.changes.sync()
+
+        assertTrue(report().isNull("fileProblem"))
     }
 
     @Test
