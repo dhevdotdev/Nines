@@ -30,6 +30,12 @@ jobs:
           distribution: temurin
           java-version: 25
       - uses: gradle/actions/setup-gradle@v6
+      # Robolectric downloads its Android runtimes while the tests run, outside Gradle's cache.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: robolectric-
       - name: Format and static analysis
         run: ./gradlew spotlessCheck :app:detekt
       - name: Unit tests and scoring coverage floor
