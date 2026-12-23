@@ -4,6 +4,8 @@ Nines can log and edit Habits from a JSON file that your script or another app w
 
 Each file has one writer. You write the changes file and Nines only reads it. Nines writes the habits file, which also says what became of each change.
 
+Several scripts or apps can share the changes file only if the service that stores it can refuse a save based on an out-of-date copy. Otherwise one can erase another's changes without noticing.
+
 ## How to use it
 
 1. Read the habits file.
