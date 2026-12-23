@@ -2,7 +2,7 @@
 
 Nines is a habit tracker for Android whose score works like an uptime SLO. Miss a day and you spend part of an error budget that decays over time, instead of watching a streak reset to zero. The score is a moving average over your history, so one bad day dents it and a good week repairs it.
 
-Everything stays on your phone. Nines has no account, no ads, no analytics and no internet permission. It runs on Android 8.0 and later and follows your wallpaper colors with Material 3 Expressive.
+Your habits stay on your phone unless you choose to export or sync them. Nines has no account, no ads, no analytics and no internet permission. It runs on Android 8.0 and later and follows your wallpaper colors with Material 3 Expressive.
 
 <table>
   <tr>
@@ -52,6 +52,7 @@ Everything stays on your phone. Nines has no account, no ads, no analytics and n
 - A compact home-screen widget: tick habits off or log a value without opening the app.
 - The week strip on the home screen shows how much of each day you finished.
 - Export all habits and history to a JSON file, and import one back in. Import only adds, so it is safe to repeat.
+- Optional sync keeps a file of your habits up to date in Google Drive or any storage app Android's file picker offers. Scripts and other apps can [read it](docs/habits-file.md), and a new phone can restore from it.
 - Backs up with Android's device backup.
 
 ## Install

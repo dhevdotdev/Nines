@@ -1,0 +1,39 @@
+# 0013: Sync through files the user picks, each with one writer
+
+## Status
+
+Accepted. Part of issue #40.
+
+## Decision
+
+Sync goes through files the user picks in Android's file picker, not a storage service's API. Every file has exactly one writing side:
+
+- The **habits file** is written only by Nines, from one phone. It holds everything an export has, plus each active Habit's Score and Streak for readers.
+- Edits made outside Nines will come in through a separate **changes file**, which Nines only reads.
+
+## Why the file picker
+
+- Nines keeps having no internet permission, account or API key. The storage app does the uploading.
+- It works with any storage app the picker offers, including local storage.
+- Nines can open only the files the user picked.
+
+## Why two files
+
+The file picker has no way to say "save only if nobody else changed this", and a storage app can return an older copy of a file for a while. With one shared file, either side could replace the other's edit without noticing. With one writer per file, an older copy can delay a change but never lose one.
+
+## Consequences
+
+- Nines never merges the habits file. If someone edits it, the next save replaces the edit, and the Sync screen says so.
+- Each time a phone starts using the file it writes a new `writer` id. A phone that finds another id stops saving.
+- `savedAt` tells an older copy from an edited one: an edit changes the contents under the same `savedAt`.
+- A save is never confirmed by reading the file straight back, because the storage app may still be writing its copy. The next check compares it.
+- One unreadable read is ignored. A second in a row means the file is damaged, so Nines replaces it.
+- A phone with no Habits never replaces a file that has some.
+- Score and Streak stay derived (ADR 0002). Nines ignores them when it reads the file.
+- The export format (ADR 0012) does not change.
+- Reminders stay on the phone, as they do for an export.
+
+## Considered and rejected
+
+- **The Google Drive API.** It can refuse an out-of-date save, but needs a Google sign-in, a cloud project and internet access, and serves only Drive.
+- **One shared file with merging.** It would need a stored copy of the last agreed state, and could still lose an edit in the gap between reading and saving.

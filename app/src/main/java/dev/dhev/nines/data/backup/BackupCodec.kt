@@ -41,7 +41,7 @@ object BackupCodec {
         throw BackupFormatException("This export has a value Nines does not know", e)
     }
 
-    private fun encodeHabit(h: BackupHabit) = JSONObject()
+    internal fun encodeHabit(h: BackupHabit) = JSONObject()
         .put("uuid", h.uuid)
         .put("name", h.name)
         .put("type", h.type.name)
@@ -70,7 +70,7 @@ object BackupCodec {
         .put("createdAt", e.createdAt.toString())
         .put("updatedAt", e.updatedAt.toString())
 
-    private fun decodeHabit(o: JSONObject) = BackupHabit(
+    internal fun decodeHabit(o: JSONObject) = BackupHabit(
         uuid = o.getString("uuid"),
         name = o.getString("name"),
         type = HabitType.valueOf(o.getString("type")),

@@ -1,6 +1,7 @@
 package dev.dhev.nines
 
 import android.app.Application
+import dev.dhev.nines.data.sync.startHabitsFileSaves
 import dev.dhev.nines.di.appModule
 import dev.dhev.nines.reminders.HabitReminders
 import dev.dhev.nines.widget.startWidgetRefresh
@@ -23,6 +24,9 @@ open class NinesApplication : Application() {
             modules(listOf(appModule) + variantModules())
         }
         startWidgetRefresh(this, GlobalContext.get().get(), GlobalContext.get().get(), CoroutineScope(Dispatchers.Default))
+        with(GlobalContext.get()) {
+            startHabitsFileSaves(get(), get(), get(), get(), CoroutineScope(Dispatchers.Default))
+        }
         CoroutineScope(Dispatchers.IO).launch {
             GlobalContext.get().get<HabitReminders>().rescheduleAll()
         }

@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import dev.dhev.nines.appearance.AppColorSource
 import dev.dhev.nines.data.local.entity.TargetKind
+import dev.dhev.nines.data.sync.HabitsFileProblem
 import dev.dhev.nines.ui.habits.AddHabitSheet
 import dev.dhev.nines.ui.habits.HabitDetailScreen
 import dev.dhev.nines.ui.habits.HabitsScreen
@@ -18,7 +19,10 @@ import dev.dhev.nines.ui.onboarding.OnboardingScreen
 import dev.dhev.nines.ui.settings.AppearanceScreen
 import dev.dhev.nines.ui.settings.ArchivedHabitsScreen
 import dev.dhev.nines.ui.settings.DeleteHabitDialog
+import dev.dhev.nines.ui.settings.RestoreQuestion
 import dev.dhev.nines.ui.settings.SettingsScreen
+import dev.dhev.nines.ui.settings.SyncScreen
+import dev.dhev.nines.ui.settings.SyncUiState
 import dev.dhev.nines.ui.theme.HabitPalette
 import dev.dhev.nines.ui.theme.NinesTheme
 import dev.dhev.nines.ui.theme.rememberHabitColors
@@ -55,6 +59,16 @@ class ScreenMatrixTest {
             "settings" to {
                 SettingsScreen(onBack = {}, onArchivedHabitsClick = {}, onAppearanceClick = {}, onHowNinesWorksClick = {})
             },
+            "sync_off" to { SyncPreview(RenderData.syncOff()) },
+            "sync_on" to { SyncPreview(RenderData.syncOn()) },
+            "sync_missing" to { SyncPreview(RenderData.syncProblem(HabitsFileProblem.CANNOT_OPEN)) },
+            "sync_cannot_save" to { SyncPreview(RenderData.syncProblem(HabitsFileProblem.CANNOT_SAVE)) },
+            "sync_other_phone" to { SyncPreview(RenderData.syncProblem(HabitsFileProblem.OTHER_PHONE)) },
+            "sync_newer_version" to { SyncPreview(RenderData.syncProblem(HabitsFileProblem.NEWER_VERSION)) },
+            "sync_no_habits" to { SyncPreview(RenderData.syncProblem(HabitsFileProblem.NO_HABITS_ON_PHONE)) },
+            "sync_replaced_edit" to { SyncPreview(RenderData.syncReplacedEdit()) },
+            "sync_restore" to { SyncPreview(RenderData.syncOff().copy(question = RestoreQuestion(6, phoneHasHabits = false))) },
+            "sync_conflict" to { SyncPreview(RenderData.syncOff().copy(question = RestoreQuestion(6, phoneHasHabits = true))) },
             "appearance" to { AppearanceScreen(uiState = RenderData.appearance(), onAction = {}, onBack = {}) },
             "archived_delete" to {
                 ArchivedHabitsScreen(uiState = RenderData.archived(), onAction = {}, onBack = {})
@@ -138,3 +152,6 @@ class ScreenMatrixTest {
         const val SETTLE_MILLIS = 2_000L
     }
 }
+
+@Composable
+private fun SyncPreview(uiState: SyncUiState) = SyncScreen(uiState = uiState, onAction = {}, onCreateFile = {}, onPickFile = {}, onBack = {})

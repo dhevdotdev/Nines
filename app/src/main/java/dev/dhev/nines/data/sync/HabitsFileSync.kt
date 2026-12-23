@@ -1,0 +1,168 @@
+package dev.dhev.nines.data.sync
+
+import dev.dhev.nines.data.backup.BackupFile
+import dev.dhev.nines.data.backup.BackupHabit
+import dev.dhev.nines.data.backup.BackupRepository
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.io.FileNotFoundException
+import java.io.IOException
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
+import java.util.UUID
+
+/** Saves the habits file while Nines isn't open. */
+interface BackgroundSaves {
+    fun start()
+
+    fun stop()
+}
+
+enum class SaveResult { SAVED, UNCHANGED, NOT_SAVED }
+
+/** What a file the user picked turned out to be. */
+sealed interface PickedFile {
+    /** Saving here loses nothing. */
+    data object Ready : PickedFile
+
+    /** The file holds something this phone doesn't, so the user decides. */
+    data class HasHabits(val file: HabitsFile, val phoneHasHabits: Boolean) : PickedFile
+
+    data class Refused(val reason: Reason) : PickedFile
+
+    enum class Reason { EXPORT, NOT_NINES, NEWER_VERSION, CANNOT_OPEN }
+}
+
+/**
+ * Keeps one file the user picked up to date with every Habit. Nines is the only writer, so it never
+ * merges: it checks that the file is still its own, and replaces it when a Habit changed.
+ */
+class HabitsFileSync(
+    private val backup: BackupRepository,
+    private val store: HabitsFileStore,
+    private val documents: Documents,
+    private val background: BackgroundSaves,
+    private val clock: Clock,
+) {
+    private val mutex = Mutex()
+
+    suspend fun inspect(document: String): PickedFile {
+        val contents = try {
+            HabitsFileCodec.decode(documents.read(document))
+        } catch (_: IOException) {
+            return PickedFile.Refused(PickedFile.Reason.CANNOT_OPEN)
+        }
+        return when (contents) {
+            HabitsFileContents.Empty -> PickedFile.Ready
+
+            HabitsFileContents.Export -> PickedFile.Refused(PickedFile.Reason.EXPORT)
+
+            HabitsFileContents.Unknown -> PickedFile.Refused(PickedFile.Reason.NOT_NINES)
+
+            HabitsFileContents.NewerVersion -> PickedFile.Refused(PickedFile.Reason.NEWER_VERSION)
+
+            is HabitsFileContents.Readable -> {
+                val phone = backup.export().habits
+                if (contents.file.habits.holdMoreThan(phone)) {
+                    PickedFile.HasHabits(contents.file, phoneHasHabits = phone.isNotEmpty())
+                } else {
+                    PickedFile.Ready
+                }
+            }
+        }
+    }
+
+    /** Adds what [file] holds and this phone lacks, then starts saving to it. */
+    suspend fun restoreAndStart(document: String, file: HabitsFile): SaveResult {
+        backup.import(BackupFile(exportedAt = file.savedAt, habits = file.habits))
+        return start(document)
+    }
+
+    /** Starts saving to [document], replacing what it holds. */
+    suspend fun start(document: String): SaveResult = mutex.withLock {
+        try {
+            documents.keepAccess(document)
+        } catch (_: IOException) {
+            return SaveResult.NOT_SAVED
+        }
+        val previous = store.current()?.document
+        if (previous != null && previous != document) documents.releaseAccess(previous)
+        store.set(HabitsFileLink(document = document, writer = UUID.randomUUID().toString(), since = Instant.ofEpochMilli(clock.millis())))
+        background.start()
+        saveLocked()
+    }
+
+    /** Leaves the file and the Habits as they are. */
+    suspend fun stop() = mutex.withLock {
+        val link = store.current() ?: return@withLock
+        background.stop()
+        documents.releaseAccess(link.document)
+        store.clear()
+    }
+
+    suspend fun dismissReplacedEdit() = mutex.withLock {
+        store.current()?.let { store.set(it.copy(replacedAnEdit = false)) }
+    }
+
+    /** Saves if a Habit changed since the last save. Safe to call at any time. */
+    suspend fun save(): SaveResult = mutex.withLock { saveLocked() }
+
+    private suspend fun saveLocked(): SaveResult {
+        val link = store.current()?.takeIf { it.problem != HabitsFileProblem.OTHER_PHONE } ?: return SaveResult.NOT_SAVED
+        return try {
+            checkAndSave(link)
+        } catch (_: FileNotFoundException) {
+            note(link, link.copy(problem = HabitsFileProblem.CANNOT_OPEN), SaveResult.NOT_SAVED)
+        } catch (_: IOException) {
+            note(link, link.copy(problem = HabitsFileProblem.CANNOT_SAVE), SaveResult.NOT_SAVED)
+        }
+    }
+
+    private suspend fun checkAndSave(link: HabitsFileLink): SaveResult {
+        val habits = backup.export().habits
+        val lastSave = link.lastSave ?: return replace(link, habits)
+        return when (val found = link.compareWith(documents.read(link.document), lastSave)) {
+            FoundFile.OtherPhones -> note(link, link.copy(problem = HabitsFileProblem.OTHER_PHONE), SaveResult.NOT_SAVED)
+
+            FoundFile.NewerVersion -> note(link, link.copy(problem = HabitsFileProblem.NEWER_VERSION), SaveResult.NOT_SAVED)
+
+            FoundFile.Unreadable -> if (link.unreadable) replace(link, habits, edited = true) else note(link, link.copy(unreadable = true), SaveResult.NOT_SAVED)
+
+            is FoundFile.Ours -> when {
+                habits.isEmpty() && found.holdsHabits -> note(link, link.copy(problem = HabitsFileProblem.NO_HABITS_ON_PHONE), SaveResult.NOT_SAVED)
+                found.edited -> replace(link, habits, edited = true)
+                digestOf(encode(link, lastSave.at, habits)) == lastSave.digest -> note(link, link.copy(problem = null, unreadable = false), SaveResult.UNCHANGED)
+                else -> replace(link, habits)
+            }
+        }
+    }
+
+    private suspend fun note(link: HabitsFileLink, updated: HabitsFileLink, result: SaveResult): SaveResult {
+        if (updated != link) store.set(updated)
+        return result
+    }
+
+    /** Finishes once begun, so the file and the record of it agree. */
+    private suspend fun replace(link: HabitsFileLink, habits: List<BackupHabit>, edited: Boolean = false): SaveResult = withContext(NonCancellable) {
+        val savedAt = Instant.ofEpochMilli(clock.millis())
+        val text = encode(link, savedAt, habits)
+        documents.write(link.document, text)
+        val label = documents.label(link.document)
+        store.set(
+            link.copy(
+                name = label.name ?: link.name,
+                storageApp = label.storageApp ?: link.storageApp,
+                lastSave = LastSave(savedAt, digestOf(text)),
+                problem = null,
+                unreadable = false,
+                replacedAnEdit = link.replacedAnEdit || edited,
+            ),
+        )
+        SaveResult.SAVED
+    }
+
+    private fun encode(link: HabitsFileLink, savedAt: Instant, habits: List<BackupHabit>): String = HabitsFileCodec.encode(HabitsFile(link.writer, savedAt, habits), LocalDate.now(clock), clock.zone)
+}

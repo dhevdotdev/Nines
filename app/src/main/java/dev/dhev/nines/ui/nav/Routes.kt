@@ -13,6 +13,8 @@ data object SettingsRoute : NinesRoute
 
 data object AppearanceRoute : NinesRoute
 
+data object SyncRoute : NinesRoute
+
 data object ArchivedHabitsRoute : NinesRoute
 
 data class OnboardingRoute(
