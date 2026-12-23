@@ -1,6 +1,8 @@
 package dev.dhev.nines.data.sync
 
 import java.security.MessageDigest
+import java.time.Duration
+import java.time.Instant
 
 /** How the file compares with what this phone last saved to it. */
 internal sealed interface FoundFile {
@@ -32,6 +34,14 @@ private fun HabitsFileLink.compareWith(file: HabitsFile, text: String, lastSave:
         )
     }
 }
+
+private val TIME_TO_FINISH_WRITING = Duration.ofMinutes(1)
+
+/** A copy still being written can be read again at any moment, so only time tells it from a damaged file. */
+internal fun HabitsFileLink.isDamaged(now: Instant): Boolean = unreadableSince != null && Duration.between(unreadableSince, now) >= TIME_TO_FINISH_WRITING
+
+/** Counts from [now] if the clock was set back, or the wait could last as long as the clock moved. */
+internal fun HabitsFileLink.unreadableAt(now: Instant): HabitsFileLink = copy(unreadableSince = unreadableSince?.takeIf { it <= now } ?: now)
 
 internal fun digestOf(text: String): String = MessageDigest.getInstance("SHA-256")
     .digest(text.toByteArray(Charsets.UTF_8))

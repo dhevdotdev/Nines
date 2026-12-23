@@ -28,7 +28,7 @@ The file picker has no way to say "save only if nobody else changed this", and a
 - Each time a phone starts using the file it writes a new `writer` id. A phone that finds another id stops saving.
 - `savedAt` tells an older copy from an edited one: an edit changes the contents under the same `savedAt`.
 - A save is never confirmed by reading the file straight back, because the storage app may still be writing its copy. The next check compares it.
-- One unreadable read is ignored. A second in a row means the file is damaged, so Nines replaces it. Text after the end counts as unreadable, because a storage app can leave the tail of a longer copy behind. So do files too large or too deeply nested to read safely.
+- An unreadable file can be a copy still being written, so Nines leaves it alone. If it is still unreadable a minute or more later, it is damaged and Nines replaces it. Text after the end counts as unreadable, because a storage app can leave the tail of a longer copy behind. So do files too large or too deeply nested to read safely.
 - A phone that has none of the file's Habits never replaces the file. It has been emptied, even if someone has since added a Habit to it.
 - Picking a file never loses what only the file has: if it holds a Habit or Entry the phone lacks, a later Entry, or different details, Nines asks. Habit details have no edit time, so the user's answer decides: adding takes the file's, replacing keeps the phone's. Import (ADR 0012) still only adds.
 - Score and Streak stay derived (ADR 0002). Nines ignores them when it reads the file.

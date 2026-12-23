@@ -36,8 +36,8 @@ data class HabitsFileLink(
     val storageApp: String? = null,
     val lastSave: LastSave? = null,
     val problem: HabitsFileProblem? = null,
-    /** The last read made no sense. One such read can be a copy still being written. */
-    val unreadable: Boolean = false,
+    /** When reads began to make no sense, until one does. Such a read can be a copy still being written. */
+    val unreadableSince: Instant? = null,
     val replacedAnEdit: Boolean = false,
 )
 
@@ -61,7 +61,7 @@ class HabitsFileStore(
                 stored[digestKey] = it.digest
             }
             link.problem?.let { stored[problemKey] = it.name }
-            stored[unreadableKey] = link.unreadable
+            link.unreadableSince?.let { stored[unreadableSinceKey] = it.toEpochMilli() }
             stored[replacedAnEditKey] = link.replacedAnEdit
         }
     }
@@ -81,7 +81,7 @@ class HabitsFileStore(
             storageApp = stored[storageAppKey],
             lastSave = if (savedAt != null && digest != null) LastSave(Instant.ofEpochMilli(savedAt), digest) else null,
             problem = stored[problemKey]?.let { name -> HabitsFileProblem.entries.find { it.name == name } },
-            unreadable = stored[unreadableKey] ?: false,
+            unreadableSince = stored[unreadableSinceKey]?.let(Instant::ofEpochMilli),
             replacedAnEdit = stored[replacedAnEditKey] ?: false,
         )
     }
@@ -95,7 +95,7 @@ class HabitsFileStore(
         val savedAtKey = longPreferencesKey("saved_at")
         val digestKey = stringPreferencesKey("digest")
         val problemKey = stringPreferencesKey("problem")
-        val unreadableKey = booleanPreferencesKey("unreadable")
+        val unreadableSinceKey = longPreferencesKey("unreadable_since")
         val replacedAnEditKey = booleanPreferencesKey("replaced_an_edit")
     }
 }

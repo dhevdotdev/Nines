@@ -23,4 +23,4 @@ Proof: compare the file with `select * from entries;` and the streaks on the hom
 ## Gotchas
 
 - Edit the file in place. Moving or replacing it with `adb` in `Download` leaves that folder's index out of step and crashes Android's media process.
-- Nines passes over one unreadable read and repairs the file on the next, so return to the app twice.
+- Nines leaves an unreadable file alone for a minute. Return to the app once to start the minute, and again after it to see the repair.

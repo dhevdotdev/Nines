@@ -127,17 +127,22 @@ class HabitsFileSync(
     private suspend fun checkAndSave(link: HabitsFileLink): SaveResult {
         val habits = backup.export().habits
         val lastSave = link.lastSave ?: return replace(link, habits)
-        return when (val found = link.compareWith(documents.read(link.document, HabitsFileCodec.MAX_BYTES), lastSave)) {
-            FoundFile.OtherPhones -> note(link, link.copy(problem = HabitsFileProblem.OTHER_PHONE), SaveResult.NOT_SAVED)
+        val found = link.compareWith(documents.read(link.document, HabitsFileCodec.MAX_BYTES), lastSave)
+        val readable = link.copy(unreadableSince = null)
+        return when (found) {
+            FoundFile.OtherPhones -> note(link, readable.copy(problem = HabitsFileProblem.OTHER_PHONE), SaveResult.NOT_SAVED)
 
-            FoundFile.NewerVersion -> note(link, link.copy(problem = HabitsFileProblem.NEWER_VERSION), SaveResult.NOT_SAVED)
+            FoundFile.NewerVersion -> note(link, readable.copy(problem = HabitsFileProblem.NEWER_VERSION), SaveResult.NOT_SAVED)
 
-            FoundFile.Unreadable -> if (link.unreadable) replace(link, habits, edited = true) else note(link, link.copy(unreadable = true), SaveResult.NOT_SAVED)
+            FoundFile.Unreadable -> {
+                val now = clock.instant()
+                if (link.isDamaged(now)) replace(link, habits, edited = true) else note(link, link.unreadableAt(now), SaveResult.NOT_SAVED)
+            }
 
             is FoundFile.Ours -> when {
-                found.habits.isNotEmpty() && habits.none { it.uuid in found.habits } -> note(link, link.copy(problem = HabitsFileProblem.HABITS_GONE), SaveResult.NOT_SAVED)
+                found.habits.isNotEmpty() && habits.none { it.uuid in found.habits } -> note(link, readable.copy(problem = HabitsFileProblem.HABITS_GONE), SaveResult.NOT_SAVED)
                 found.edited -> replace(link, habits, edited = true)
-                digestOf(clock.encode(HabitsFile(link.writer, lastSave.at, habits))) == lastSave.digest -> note(link, link.copy(problem = null, unreadable = false), SaveResult.UNCHANGED)
+                digestOf(clock.encode(HabitsFile(link.writer, lastSave.at, habits))) == lastSave.digest -> note(link, readable.copy(problem = null), SaveResult.UNCHANGED)
                 else -> replace(link, habits)
             }
         }
@@ -165,7 +170,7 @@ class HabitsFileSync(
                 storageApp = label.storageApp ?: link.storageApp,
                 lastSave = LastSave(savedAt, digestOf(text)),
                 problem = null,
-                unreadable = false,
+                unreadableSince = null,
                 replacedAnEdit = link.replacedAnEdit || edited,
             ),
         )

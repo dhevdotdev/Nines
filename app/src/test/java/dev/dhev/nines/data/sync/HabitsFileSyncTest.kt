@@ -179,7 +179,7 @@ class HabitsFileSyncTest {
     }
 
     @Test
-    fun `one unreadable read is passed over quietly`() = runBlocking {
+    fun `an unreadable file is left alone at first`() = runBlocking {
         startWith("Read")
         val good = documents.files.getValue(FILE)
         documents.files[FILE] = good.take(40)
@@ -190,19 +190,50 @@ class HabitsFileSyncTest {
 
         documents.files[FILE] = good
         assertEquals(SaveResult.UNCHANGED, phone.sync.save())
-        assertFalse(phone.link().unreadable)
+        assertNull(phone.link().unreadableSince)
         assertFalse(phone.link().replacedAnEdit)
     }
 
     @Test
-    fun `a file that stays unreadable is replaced`() = runBlocking {
+    fun `a file that stays unreadable for a minute is replaced`() = runBlocking {
         startWith("Read")
         documents.files[FILE] = "{ broken"
         phone.sync.save()
+        clock.advance(Duration.ofSeconds(59))
+        assertEquals(SaveResult.NOT_SAVED, phone.sync.save())
+        assertEquals("{ broken", documents.files.getValue(FILE))
+        clock.advance(Duration.ofSeconds(1))
 
         assertEquals(SaveResult.SAVED, phone.sync.save())
         assertEquals(listOf("Read"), saved().habits.map { it.name })
         assertTrue(phone.link().replacedAnEdit)
+    }
+
+    @Test
+    fun `setting the clock back starts the minute again`() = runBlocking {
+        startWith("Read")
+        documents.files[FILE] = "{ broken"
+        phone.sync.save()
+        clock.advance(Duration.ofDays(-1))
+        assertEquals(SaveResult.NOT_SAVED, phone.sync.save())
+        clock.advance(Duration.ofMinutes(1))
+
+        assertEquals(SaveResult.SAVED, phone.sync.save())
+    }
+
+    @Test
+    fun `any readable copy starts the minute again`() = runBlocking {
+        startWith("Read")
+        val newer = documents.files.getValue(FILE).replace("\"version\": 1", "\"version\": 2")
+        documents.files[FILE] = "{ broken"
+        phone.sync.save()
+        clock.advance(Duration.ofHours(1))
+        documents.files[FILE] = newer
+        phone.sync.save()
+        documents.files[FILE] = newer.dropLast(5)
+
+        assertEquals(SaveResult.NOT_SAVED, phone.sync.save())
+        assertEquals(newer.dropLast(5), documents.files.getValue(FILE))
     }
 
     @Test
