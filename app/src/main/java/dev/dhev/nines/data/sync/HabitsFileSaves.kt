@@ -29,13 +29,14 @@ fun startHabitsFileSaves(database: NinesDatabase, store: HabitsFileStore, sync: 
 
 /** Catches what the running app missed, applies new changes, and keeps each day's Score current. */
 class HabitsFileJob : JobService() {
-    private val sync: ChangesFileSync by inject()
+    private val changes: ChangesFileChecks by inject()
     private val scope = CoroutineScope(Dispatchers.Default)
     private var running: Job? = null
 
     override fun onStartJob(params: JobParameters): Boolean {
         running = scope.launch {
-            sync.sync()
+            changes.check()
+            changes.lookAgain()
             jobFinished(params, false)
         }
         return true

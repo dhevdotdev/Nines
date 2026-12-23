@@ -36,7 +36,7 @@ internal fun AcceptChangesGroup(
             } else {
                 buildList {
                     add { shapes -> ChangesFileRow(file, uiState.isPaused, shapes, onPickFile, onShowChanges) }
-                    if (file.clearsWaiting > 0) add { shapes -> WaitingRow(file, shapes) { asking = true } }
+                    if (uiState.needsAnswer) add { shapes -> WaitingRow(file, shapes) { asking = true } }
                     add { shapes ->
                         SettingsMenuRow(
                             icon = Icons.Filled.LinkOff,
@@ -50,7 +50,7 @@ internal fun AcceptChangesGroup(
             },
         )
     }
-    if (asking && file != null && file.clearsWaiting > 0) {
+    if (asking && file != null && uiState.needsAnswer) {
         ClearDaysDialog(file, onAction, onClose = { asking = false })
     }
 }

@@ -16,6 +16,11 @@ internal class FakeDocuments : Documents {
     var saving = true
     var labelled = true
 
+    /** Contents the storage app fetches only once someone reads the file, and that read still gets the old copy. */
+    val fetchedByReading = mutableMapOf<String, String>()
+    val reads = mutableListOf<String>()
+    var onRead: () -> Unit = {}
+
     /** Runs just before the next write lands. */
     var beforeWrite: (suspend () -> Unit)? = null
 
@@ -28,7 +33,13 @@ internal class FakeDocuments : Documents {
         held -= document
     }
 
-    override suspend fun read(document: String, maxBytes: Int): String = files[document]?.take(maxBytes) ?: throw FileNotFoundException(document)
+    override suspend fun read(document: String, maxBytes: Int): String {
+        reads += document
+        onRead()
+        val found = files[document]
+        fetchedByReading.remove(document)?.let { files[document] = it }
+        return found?.take(maxBytes) ?: throw FileNotFoundException(document)
+    }
 
     override suspend fun write(document: String, text: String) {
         beforeWrite?.also { beforeWrite = null }?.invoke()
