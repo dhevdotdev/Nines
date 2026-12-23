@@ -14,6 +14,9 @@ data class ScoreBloomStyle(
         /** The habit row badge, 48dp. */
         val Badge = ScoreBloomStyle(stroke = 4.dp, gap = 3.dp, amplitude = 1.25.dp)
 
+        /** The home-screen widget's row badge, 28dp. */
+        val Compact = ScoreBloomStyle(stroke = 2.25.dp, gap = 1.75.dp, amplitude = 0.75.dp)
+
         /** The detail screen's hero, 200dp and up. */
         val Hero = ScoreBloomStyle(stroke = 14.dp, gap = 8.dp, amplitude = 5.dp)
 

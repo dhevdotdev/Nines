@@ -22,7 +22,7 @@ open class NinesApplication : Application() {
             androidContext(this@NinesApplication)
             modules(listOf(appModule) + variantModules())
         }
-        startWidgetRefresh(this, GlobalContext.get().get(), CoroutineScope(Dispatchers.Default))
+        startWidgetRefresh(this, GlobalContext.get().get(), GlobalContext.get().get(), CoroutineScope(Dispatchers.Default))
         CoroutineScope(Dispatchers.IO).launch {
             GlobalContext.get().get<HabitReminders>().rescheduleAll()
         }

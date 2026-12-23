@@ -24,7 +24,7 @@ data class HabitColors(
  * it can be batch-computed for many seeds inside one `remember` block — see
  * [rememberHabitColorsForPalette] — rather than paying real HCT/CAM16 math per item, per call.
  */
-private fun deriveHabitColors(
+internal fun deriveHabitColors(
     seed: Color,
     currentScheme: ColorScheme,
     isDark: Boolean,

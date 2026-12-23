@@ -123,6 +123,11 @@ class ScreenMatrixTest {
     @Config(qualifiers = "w411dp-h2000dp-xhdpi")
     fun tall() = renderAll("tall", darkTheme = false, subset = setOf("detail_boolean", "detail_numeric", "detail_new"))
 
+    /** 360dp is the narrowest common phone; the day rail divides it into its smallest chips. */
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-xhdpi")
+    fun narrow() = renderAll("narrow", darkTheme = false, subset = setOf("home", "home_past"))
+
     private companion object {
         const val SETTLE_MILLIS = 2_000L
     }

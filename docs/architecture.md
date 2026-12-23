@@ -28,8 +28,9 @@ flowchart TD
 - `data/` exposes repositories over Room (`data/local/`, entities `Habit`, `ScheduleVersion`, `Entry`, `Reminder`) and DataStore preference stores for appearance, onboarding and reminder settings. The repository emits one date-bounded Habit timeline that the homepage and detail screens both consume.
 - `ui/` is Jetpack Compose with Material 3 Expressive. Each screen has a `UiState`, an action type and a ViewModel (`docs/adr/0008-per-screen-uistate-action-pattern.md`). `ui/nav/Routes.kt` defines Navigation 3 routes.
 - `reminders/` schedules exact local-time alarms, posts actionable notifications (mark done, not today, snooze) and restores alarms after a reboot.
+- `widget/` is the Glance home-screen widget and the quick-log activity it opens. Both read `observeTodayHabitItems`, the home list's own projection. `drawTodayWidgets` pushes the widget directly instead of through Glance's WorkManager job, which some phones delay by many seconds.
 - `di/AppModule.kt` wires everything with Koin (`docs/adr/0004-koin-over-hilt.md`).
 
 ## Data
 
-The Room schema is exported to `app/schemas/` and checked in, so every schema change shows in review. The database currently uses a destructive migration fallback because there is no installed base yet; real migrations are tracked in the issue tracker.
+The Room schema is exported to `app/schemas/` and checked in, so every schema change shows in review. Upgrades run the real migrations in `data/local/Migrations.kt`.

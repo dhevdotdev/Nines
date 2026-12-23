@@ -12,11 +12,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material3.DatePicker
@@ -338,7 +341,7 @@ private fun DayChip(
         Spacer(Modifier.height(4.dp))
         var circleModifier =
             Modifier
-                .size(32.dp)
+                .fillMaxSize(DISC_FRACTION)
                 .graphicsLayer {
                     scaleX = selectionPop.value * completionPop.value
                     scaleY = selectionPop.value * completionPop.value
@@ -349,7 +352,9 @@ private fun DayChip(
         }
         Box(
             modifier = Modifier
-                .size(RING_SIZE)
+                .widthIn(max = MAX_RING_SIZE)
+                .fillMaxWidth()
+                .aspectRatio(1f)
                 .drawBehind {
                     if (progress == null) return@drawBehind
                     val stroke = RING_STROKE.toPx()
@@ -379,7 +384,8 @@ private fun DayChip(
     }
 }
 
-private val RING_SIZE = 42.dp
+private val MAX_RING_SIZE = 42.dp
+private const val DISC_FRACTION = 0.76f
 private val RING_STROKE = 3.dp
 
 /** Renders [morph] at whatever progress [progress] currently reports, letting a single Shape

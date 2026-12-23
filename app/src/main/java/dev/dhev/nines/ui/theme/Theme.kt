@@ -1,6 +1,7 @@
 package dev.dhev.nines.ui.theme
 
 import android.app.Activity
+import android.content.Context
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
@@ -9,13 +10,15 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.materialkolor.PaletteStyle
+import com.materialkolor.dynamicColorScheme
 import com.materialkolor.dynamiccolor.ColorSpec
-import com.materialkolor.rememberDynamicColorScheme
 import dev.dhev.nines.appearance.AppColorSource
 
 @Composable
@@ -61,29 +64,29 @@ fun rememberNinesColorScheme(
     dynamicColor: Boolean = true,
 ): ColorScheme {
     val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    return remember(context, configuration, colorSource, customSeedArgb, darkTheme, dynamicColor) {
+        ninesColorScheme(context, colorSource, customSeedArgb, darkTheme, dynamicColor)
+    }
+}
+
+/** The app's color scheme outside a Compose UI tree, for surfaces such as the home-screen widget. */
+fun ninesColorScheme(
+    context: Context,
+    colorSource: AppColorSource,
+    customSeedArgb: Long,
+    darkTheme: Boolean,
+    dynamicColor: Boolean = true,
+): ColorScheme {
     val dynamicColorAvailable = dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val effectiveSource = colorSource.effectiveSource(dynamicColorAvailable)
-    return when (effectiveSource) {
-        AppColorSource.WALLPAPER -> {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-            } else {
-                rememberDynamicColorScheme(
-                    seedColor = Color(AppColorSource.NINES.seedArgb!!.toInt()),
-                    isDark = darkTheme,
-                    style = PaletteStyle.Expressive,
-                    specVersion = ColorSpec.SpecVersion.SPEC_2025,
-                )
-            }
-        }
-
-        else -> {
-            rememberDynamicColorScheme(
-                seedColor = Color((effectiveSource.seedArgb ?: customSeedArgb).toInt()),
-                isDark = darkTheme,
-                style = PaletteStyle.Expressive,
-                specVersion = ColorSpec.SpecVersion.SPEC_2025,
-            )
-        }
+    if (effectiveSource == AppColorSource.WALLPAPER && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        return if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     }
+    return dynamicColorScheme(
+        seedColor = Color((effectiveSource.seedArgb ?: customSeedArgb).toInt()),
+        isDark = darkTheme,
+        style = PaletteStyle.Expressive,
+        specVersion = ColorSpec.SpecVersion.SPEC_2025,
+    )
 }

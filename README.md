@@ -43,13 +43,14 @@ Everything stays on your phone. Nines has no account, no ads, no analytics and n
 - Score, streak and best-streak history, always derived from your entries.
 - Reminders with Mark done, Not today and Snooze right from the notification.
 - Archive instead of delete. Archived habits keep their history and can be restored.
+- A compact home-screen widget: tick habits off or log a value without opening the app.
 - The week strip on the home screen shows how much of each day you finished.
 - Export all habits and history to a JSON file, and import one back in. Import only adds, so it is safe to repeat.
 - Backs up with Android's device backup.
 
 ## Install
 
-Nines has no release yet. To try it, build the debug APK below and install it with `adb install app/build/outputs/apk/debug/app-debug.apk`.
+Download the APK from the [latest release](https://github.com/dhevdotdev/Nines/releases/latest) and open it on your phone. Updates install over it and keep your habits.
 
 ## Build
 
