@@ -79,7 +79,7 @@ private const val SAMPLES_PER_TURN = 360
 private const val MIN_SAMPLES = 8
 private const val COMPLETE = 0.999f
 
-private fun DrawScope.drawBloom(
+internal fun DrawScope.drawBloom(
     progress: Float,
     color: Color,
     trackColor: Color,

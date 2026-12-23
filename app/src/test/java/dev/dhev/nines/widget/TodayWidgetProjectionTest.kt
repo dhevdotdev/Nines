@@ -8,8 +8,12 @@ import dev.dhev.nines.data.HabitRepository
 import dev.dhev.nines.data.local.NinesDatabase
 import dev.dhev.nines.data.local.entity.HabitType
 import dev.dhev.nines.data.local.entity.TargetKind
-import dev.dhev.nines.ui.habits.todayHabitItems
+import dev.dhev.nines.ui.habits.observeTodayHabitItems
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -59,7 +63,7 @@ class TodayWidgetProjectionTest {
         habits.toggleCompletion(meditate, today)
         habits.setNumericEntry(read, today, 12.0)
 
-        val items = habits.todayHabitItems(clock)
+        val items = habits.observeTodayHabitItems(clock).first()
 
         assertEquals(listOf("Meditate", "Read"), items.map { it.name })
         assertTrue(items[0].completed)
@@ -72,10 +76,25 @@ class TodayWidgetProjectionTest {
         val run = habits.createHabit("Run", HabitType.BOOLEAN, color = 1, iconKey = "run")
 
         habits.toggleCompletion(run, today)
-        assertTrue(habits.todayHabitItems(clock).single().completed)
+        assertTrue(habits.observeTodayHabitItems(clock).first().single().completed)
 
         habits.toggleCompletion(run, today)
-        assertFalse(habits.todayHabitItems(clock).single().completed)
-        assertEquals("To do", statusLine(habits.todayHabitItems(clock).single()))
+        assertFalse(habits.observeTodayHabitItems(clock).first().single().completed)
+        assertEquals("Not logged", statusLine(habits.observeTodayHabitItems(clock).first().single()))
+    }
+
+    @Test
+    fun `one open collection sees every later change`() = runBlocking {
+        val run = habits.createHabit("Run", HabitType.BOOLEAN, color = 1, iconKey = "run")
+        val seen = Channel<Boolean>(Channel.UNLIMITED)
+        val collection = launch { habits.observeTodayHabitItems(clock).collect { seen.send(it.single().completed) } }
+
+        withTimeout(5_000) {
+            for (expected in listOf(false, true, false)) {
+                while (seen.receive() != expected) Unit
+                habits.toggleCompletion(run, today)
+            }
+        }
+        collection.cancel()
     }
 }

@@ -109,13 +109,11 @@ private fun NinesNavRoot(
     val scope = rememberCoroutineScope()
     val backStack =
         remember {
-            mutableStateListOf<Any>(
-                when {
-                    !onboardingCompleted -> OnboardingRoute(replay = false)
-                    openHabitId != null -> HabitDetailRoute(openHabitId, openValueEditor)
-                    else -> HabitsRoute
-                },
-            )
+            when {
+                !onboardingCompleted -> mutableStateListOf<Any>(OnboardingRoute(replay = false))
+                openHabitId != null -> mutableStateListOf<Any>(HabitsRoute, HabitDetailRoute(openHabitId, openValueEditor))
+                else -> mutableStateListOf<Any>(HabitsRoute)
+            }
         }
 
     NavDisplay(
