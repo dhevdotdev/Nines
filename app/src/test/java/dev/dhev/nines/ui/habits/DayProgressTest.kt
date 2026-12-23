@@ -33,7 +33,7 @@ class DayProgressTest {
         val progress = dayProgressFor(listOf(habit(1, "XXXXXXo"), habit(2, "XoXXXXX"), habit(3, "-ooXXXX")), today)
 
         assertEquals(1f, progress.getValue(today.minusDays(6)), 0f)
-        assertEquals(0.5f, progress.getValue(today.minusDays(5)), 0f)
+        assertEquals(1f / 3f, progress.getValue(today.minusDays(5)), 0.001f)
         assertEquals(2f / 3f, progress.getValue(today.minusDays(1)), 0.001f)
         assertEquals(2f / 3f, progress.getValue(today), 0.001f)
     }
