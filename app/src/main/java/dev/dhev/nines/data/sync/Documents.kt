@@ -8,8 +8,10 @@ import android.provider.OpenableColumns
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.io.FileNotFoundException
 import java.io.IOException
+import java.io.InputStream
 
 data class DocumentLabel(
     val name: String?,
@@ -23,7 +25,8 @@ interface Documents {
 
     suspend fun releaseAccess(document: String)
 
-    suspend fun read(document: String): String
+    /** Stops soon after [maxBytes], so a larger file comes back cut short and doesn't fill the memory. */
+    suspend fun read(document: String, maxBytes: Int): String
 
     suspend fun write(document: String, text: String)
 
@@ -48,9 +51,9 @@ class PickedDocuments(
         }
     }
 
-    override suspend fun read(document: String): String = onDocument(document) { uri ->
+    override suspend fun read(document: String, maxBytes: Int): String = onDocument(document) { uri ->
         val input = resolver.openInputStream(uri) ?: throw FileNotFoundException("No input stream")
-        input.use { it.readBytes().toString(Charsets.UTF_8) }
+        input.use { it.readUpTo(maxBytes).toString(Charsets.UTF_8) }
     }
 
     override suspend fun write(document: String, text: String) = onDocument(document) { uri ->
@@ -62,6 +65,17 @@ class PickedDocuments(
         onDocument(document) { DocumentLabel(nameOf(it), storageAppOf(it)) }
     } catch (_: IOException) {
         DocumentLabel(name = null, storageApp = null)
+    }
+
+    private fun InputStream.readUpTo(maxBytes: Int): ByteArray {
+        val kept = ByteArrayOutputStream()
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+        var count = read(buffer)
+        while (count >= 0 && kept.size() < maxBytes) {
+            kept.write(buffer, 0, count)
+            count = read(buffer)
+        }
+        return kept.toByteArray()
     }
 
     private fun nameOf(uri: Uri): String? = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {

@@ -206,6 +206,18 @@ class HabitsFileSyncTest {
     }
 
     @Test
+    fun `the end of a longer copy left behind is not an edit`() = runBlocking {
+        startWith("Read")
+        val good = documents.files.getValue(FILE)
+        documents.files[FILE] = good + good.takeLast(200)
+
+        assertEquals(SaveResult.NOT_SAVED, phone.sync.save())
+        documents.files[FILE] = good
+        assertEquals(SaveResult.UNCHANGED, phone.sync.save())
+        assertFalse(phone.link().replacedAnEdit)
+    }
+
+    @Test
     fun `an edit made in the file is replaced and reported until dismissed`() = runBlocking {
         startWith("Read")
         documents.files[FILE] = documents.files.getValue(FILE).replace("Read", "Sleep")
@@ -279,8 +291,23 @@ class HabitsFileSyncTest {
         phone.db.clearAllTables()
 
         assertEquals(SaveResult.NOT_SAVED, phone.sync.save())
-        assertEquals(HabitsFileProblem.NO_HABITS_ON_PHONE, phone.link().problem)
+        assertEquals(HabitsFileProblem.HABITS_GONE, phone.link().problem)
         assertEquals(listOf("Read"), saved().habits.map { it.name })
+    }
+
+    @Test
+    fun `a phone that lost its habits and started new ones never replaces them`() = runBlocking {
+        startWith("Read")
+        phone.db.clearAllTables()
+        phone.addHabit("Run")
+
+        assertEquals(SaveResult.NOT_SAVED, phone.sync.save())
+        assertEquals(HabitsFileProblem.HABITS_GONE, phone.link().problem)
+        assertEquals(listOf("Read"), saved().habits.map { it.name })
+
+        phone.sync.restoreAndStart(FILE, saved())
+        assertNull(phone.link().problem)
+        assertEquals(listOf("Run", "Read"), saved().habits.map { it.name })
     }
 
     @Test
@@ -354,6 +381,27 @@ class HabitsFileSyncTest {
     }
 
     @Test
+    fun `picking a file with different details asks first`() = runBlocking {
+        startWith("Read")
+        val habit = phone.db.habitDao().getAll().single()
+        val before = phone.backup.export()
+        suspend fun asksAfter(change: suspend () -> Unit): Boolean {
+            other.db.clearAllTables()
+            phone.backup.restore(before.habits)
+            other.backup.import(before)
+            change()
+            phone.sync.save()
+            return other.sync.inspect(FILE) is PickedFile.HasHabits
+        }
+
+        assertFalse(asksAfter {})
+        assertTrue(asksAfter { phone.db.habitDao().update(habit.copy(name = "Read books")) })
+        assertTrue(asksAfter { phone.db.habitDao().update(habit.copy(color = 2)) })
+        assertTrue(asksAfter { phone.habits.archiveHabit(habit.id) })
+        assertTrue(asksAfter { phone.habits.updateHabit(habit.id, "Read", 1, "book", null, null, 3, 7, null, null) })
+    }
+
+    @Test
     fun `files Nines did not make are refused and left alone`() = runBlocking {
         suspend fun refusal(text: String): PickedFile {
             documents.files[FILE] = text
@@ -389,6 +437,33 @@ class HabitsFileSyncTest {
 
         assertEquals(listOf("Run", "Read"), other.names())
         assertEquals(listOf("Run", "Read"), saved().habits.map { it.name })
+    }
+
+    @Test
+    fun `restoring over a habit takes the file's details and the later entries`() = runBlocking {
+        startWith("Read")
+        val yesterday = today.minusDays(1)
+        val habit = phone.db.habitDao().getAll().single().id
+        phone.habits.setNumericEntry(habit, today, 5.0)
+        other.backup.import(phone.backup.export())
+        val copy = other.db.habitDao().getAll().single().id
+        other.habits.updateHabit(copy, "Books", 2, "book", null, null, 3, 7, null, null)
+        clock.advance(Duration.ofMinutes(1))
+        phone.habits.setNumericEntry(habit, today, 25.0)
+        phone.habits.setNumericEntry(habit, yesterday, 1.0)
+        phone.habits.updateHabit(habit, "Read more", 1, "star", null, "pages", 5, 7, null, null)
+        phone.habits.archiveHabit(habit)
+        phone.sync.save()
+        clock.advance(Duration.ofMinutes(1))
+        other.habits.setNumericEntry(copy, yesterday, 2.0)
+
+        other.sync.restoreAndStart(FILE, saved())
+
+        val expected = phone.backup.export().habits.single()
+        val restored = saved().habits.single()
+        assertEquals(expected.copy(entries = emptyList()), restored.copy(entries = emptyList()))
+        assertEquals(listOf(yesterday to 2.0, today to 25.0), restored.entries.map { it.date to it.numericValue })
+        assertEquals(PickedFile.Ready, other.sync.inspect(FILE))
     }
 
     private companion object {

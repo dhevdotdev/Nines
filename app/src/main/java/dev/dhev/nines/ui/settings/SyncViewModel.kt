@@ -34,7 +34,7 @@ class SyncViewModel(
     val uiState: StateFlow<SyncUiState> = combine(store.link, pending, message, everyMinute()) { link, pending, message, now ->
         SyncUiState(
             habitsFile = link?.toItem(now),
-            question = pending?.picked?.let { RestoreQuestion(it.file.habits.size, it.phoneHasHabits) },
+            question = pending?.picked?.let { RestoreQuestion(it.file.habits.size, it.phoneHasHabits, savedAgo(it.file.savedAt, now)) },
             message = message,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), SyncUiState(isLoading = true))

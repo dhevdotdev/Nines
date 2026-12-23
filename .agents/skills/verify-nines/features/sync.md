@@ -15,7 +15,8 @@ Android's file picker needs a phone or an emulator. On an emulator, pick the dev
 3. Leave the app and run the background job with `adb shell cmd jobscheduler run -f dev.dhev.nines 1900000000`.
 4. Change a Habit's name in the file, then return to the app. Nines puts the name back and shows `The file had changed`.
 5. Delete the file, then return to the app. The row says `Can't find nines-habits.json`, and the Habits are still there.
-6. Reinstall, then tap `Use a habits file you have`. Nines offers to restore.
+6. Reinstall, then tap `Use a habits file you have`. Nines offers to restore, and says when the file was saved.
+7. Rename a Habit, tap `Stop saving`, then pick the file again. Nines asks, because the names differ. `Add to this phone` brings the old name back.
 
 Proof: compare the file with `select * from entries;` and the streaks on the home list.
 

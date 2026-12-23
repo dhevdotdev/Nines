@@ -65,10 +65,10 @@ class ScreenMatrixTest {
             "sync_cannot_save" to { SyncPreview(RenderData.syncProblem(HabitsFileProblem.CANNOT_SAVE)) },
             "sync_other_phone" to { SyncPreview(RenderData.syncProblem(HabitsFileProblem.OTHER_PHONE)) },
             "sync_newer_version" to { SyncPreview(RenderData.syncProblem(HabitsFileProblem.NEWER_VERSION)) },
-            "sync_no_habits" to { SyncPreview(RenderData.syncProblem(HabitsFileProblem.NO_HABITS_ON_PHONE)) },
+            "sync_no_habits" to { SyncPreview(RenderData.syncProblem(HabitsFileProblem.HABITS_GONE)) },
             "sync_replaced_edit" to { SyncPreview(RenderData.syncReplacedEdit()) },
-            "sync_restore" to { SyncPreview(RenderData.syncOff().copy(question = RestoreQuestion(6, phoneHasHabits = false))) },
-            "sync_conflict" to { SyncPreview(RenderData.syncOff().copy(question = RestoreQuestion(6, phoneHasHabits = true))) },
+            "sync_restore" to { SyncPreview(RenderData.syncOff().copy(question = RestoreQuestion(6, phoneHasHabits = false, saved = "Saved 3 days ago"))) },
+            "sync_conflict" to { SyncPreview(RenderData.syncOff().copy(question = RestoreQuestion(6, phoneHasHabits = true, saved = "Saved 3 days ago"))) },
             "appearance" to { AppearanceScreen(uiState = RenderData.appearance(), onAction = {}, onBack = {}) },
             "archived_delete" to {
                 ArchivedHabitsScreen(uiState = RenderData.archived(), onAction = {}, onBack = {})

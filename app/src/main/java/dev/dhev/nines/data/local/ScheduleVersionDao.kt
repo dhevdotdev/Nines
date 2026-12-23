@@ -12,6 +12,9 @@ interface ScheduleVersionDao {
     @Insert
     suspend fun insert(scheduleVersion: ScheduleVersionEntity): Long
 
+    @Query("DELETE FROM schedule_versions WHERE habitId = :habitId")
+    suspend fun deleteVersions(habitId: Long)
+
     @Query("SELECT * FROM schedule_versions WHERE habitId = :habitId ORDER BY effectiveFromDate ASC, id ASC")
     fun observeVersions(habitId: Long): Flow<List<ScheduleVersionEntity>>
 

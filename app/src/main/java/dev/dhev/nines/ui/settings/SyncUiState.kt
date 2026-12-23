@@ -10,10 +10,12 @@ data class HabitsFileItem(
     val replacedAnEdit: Boolean = false,
 )
 
-/** Asked before saving over a file that holds something this phone doesn't. */
+/** Asked before saving over a file that differs from this phone. */
 data class RestoreQuestion(
     val habitCount: Int,
     val phoneHasHabits: Boolean,
+    /** When the file was saved, in words. The storage app may have handed over an older copy. */
+    val saved: String,
 )
 
 data class SyncUiState(

@@ -4,8 +4,8 @@ import java.security.MessageDigest
 
 /** How the file compares with what this phone last saved to it. */
 internal sealed interface FoundFile {
-    /** Safe to replace. [edited] when something other than Nines changed the last save. */
-    data class Ours(val holdsHabits: Boolean, val edited: Boolean) : FoundFile
+    /** Safe to replace. [habits] are the uuids in it. [edited] when something other than Nines changed the last save. */
+    data class Ours(val habits: Set<String>, val edited: Boolean) : FoundFile
 
     data object OtherPhones : FoundFile
 
@@ -27,7 +27,7 @@ private fun HabitsFileLink.compareWith(file: HabitsFile, text: String, lastSave:
         FoundFile.OtherPhones
     } else {
         FoundFile.Ours(
-            holdsHabits = file.habits.isNotEmpty(),
+            habits = file.habits.mapTo(mutableSetOf()) { it.uuid },
             edited = savedHere && file.savedAt == lastSave.at && digestOf(text) != lastSave.digest,
         )
     }

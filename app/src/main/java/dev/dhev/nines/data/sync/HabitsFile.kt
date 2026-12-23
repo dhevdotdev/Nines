@@ -46,6 +46,9 @@ sealed interface HabitsFileContents {
 }
 
 object HabitsFileCodec {
+    /** Ten Habits logged every day take about 1 MB a year. */
+    const val MAX_BYTES = 32 * 1024 * 1024
+
     private const val FORMAT = "nines-habits"
     private const val EXPORT_FORMAT = "nines-export"
     private const val VERSION = 1
@@ -68,7 +71,7 @@ object HabitsFileCodec {
     fun decode(text: String): HabitsFileContents {
         if (text.isBlank()) return HabitsFileContents.Empty
         return try {
-            val root = JSONObject(text)
+            val root = wholeJsonObject(text)
             when {
                 root.optString("format") == EXPORT_FORMAT -> HabitsFileContents.Export
                 root.optString("format") != FORMAT -> HabitsFileContents.Unknown
@@ -134,11 +137,12 @@ private fun BackupEntry.toTimelineEntry() = TimelineEntry(
     tzOffsetMinutes = tzOffsetMinutes,
 )
 
-/** Whether these Habits hold a Habit or Entry that [phone] lacks, or a later edit of one it has. */
+/** Whether these Habits hold a Habit or Entry that [phone] lacks, different details of one it has, or a later edit of an Entry. */
 fun List<BackupHabit>.holdMoreThan(phone: List<BackupHabit>): Boolean {
     val onPhone = phone.associateBy { it.uuid }
     return any { habit ->
         val known = onPhone[habit.uuid] ?: return@any true
+        if (habit.details() != known.details()) return@any true
         val knownEntries = known.entries.associateBy { it.date }
         habit.entries.any { entry ->
             val same = knownEntries[entry.date]
@@ -146,3 +150,5 @@ fun List<BackupHabit>.holdMoreThan(phone: List<BackupHabit>): Boolean {
         }
     }
 }
+
+private fun BackupHabit.details(): BackupHabit = copy(entries = emptyList())

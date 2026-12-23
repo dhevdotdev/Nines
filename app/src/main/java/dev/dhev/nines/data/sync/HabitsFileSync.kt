@@ -1,8 +1,8 @@
 package dev.dhev.nines.data.sync
 
-import dev.dhev.nines.data.backup.BackupFile
 import dev.dhev.nines.data.backup.BackupHabit
 import dev.dhev.nines.data.backup.BackupRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -28,7 +28,7 @@ sealed interface PickedFile {
     /** Saving here loses nothing. */
     data object Ready : PickedFile
 
-    /** The file holds something this phone doesn't, so the user decides. */
+    /** The file holds something this phone doesn't, or has different details, so the user decides. */
     data class HasHabits(val file: HabitsFile, val phoneHasHabits: Boolean) : PickedFile
 
     data class Refused(val reason: Reason) : PickedFile
@@ -39,6 +39,7 @@ sealed interface PickedFile {
 /**
  * Keeps one file the user picked up to date with every Habit. Nines is the only writer, so it never
  * merges: it checks that the file is still its own, and replaces it when a Habit changed.
+ * Safe to call from the main thread.
  */
 class HabitsFileSync(
     private val backup: BackupRepository,
@@ -49,13 +50,13 @@ class HabitsFileSync(
 ) {
     private val mutex = Mutex()
 
-    suspend fun inspect(document: String): PickedFile {
+    suspend fun inspect(document: String): PickedFile = withContext(Dispatchers.Default) {
         val contents = try {
-            HabitsFileCodec.decode(documents.read(document))
+            HabitsFileCodec.decode(documents.read(document, HabitsFileCodec.MAX_BYTES))
         } catch (_: IOException) {
-            return PickedFile.Refused(PickedFile.Reason.CANNOT_OPEN)
+            return@withContext PickedFile.Refused(PickedFile.Reason.CANNOT_OPEN)
         }
-        return when (contents) {
+        when (contents) {
             HabitsFileContents.Empty -> PickedFile.Ready
 
             HabitsFileContents.Export -> PickedFile.Refused(PickedFile.Reason.EXPORT)
@@ -75,18 +76,18 @@ class HabitsFileSync(
         }
     }
 
-    /** Adds what [file] holds and this phone lacks, then starts saving to it. */
+    /** Brings [file] into this phone, then starts saving to it. */
     suspend fun restoreAndStart(document: String, file: HabitsFile): SaveResult {
-        backup.import(BackupFile(exportedAt = file.savedAt, habits = file.habits))
+        backup.restore(file.habits)
         return start(document)
     }
 
     /** Starts saving to [document], replacing what it holds. */
-    suspend fun start(document: String): SaveResult = mutex.withLock {
+    suspend fun start(document: String): SaveResult = alone {
         try {
             documents.keepAccess(document)
         } catch (_: IOException) {
-            return SaveResult.NOT_SAVED
+            return@alone SaveResult.NOT_SAVED
         }
         val previous = store.current()?.document
         if (previous != null && previous != document) documents.releaseAccess(previous)
@@ -96,19 +97,21 @@ class HabitsFileSync(
     }
 
     /** Leaves the file and the Habits as they are. */
-    suspend fun stop() = mutex.withLock {
-        val link = store.current() ?: return@withLock
+    suspend fun stop() = alone {
+        val link = store.current() ?: return@alone
         background.stop()
         documents.releaseAccess(link.document)
         store.clear()
     }
 
-    suspend fun dismissReplacedEdit() = mutex.withLock {
+    suspend fun dismissReplacedEdit() = alone {
         store.current()?.let { store.set(it.copy(replacedAnEdit = false)) }
     }
 
     /** Saves if a Habit changed since the last save. Safe to call at any time. */
-    suspend fun save(): SaveResult = mutex.withLock { saveLocked() }
+    suspend fun save(): SaveResult = alone { saveLocked() }
+
+    private suspend fun <T> alone(block: suspend () -> T): T = withContext(Dispatchers.Default) { mutex.withLock { block() } }
 
     private suspend fun saveLocked(): SaveResult {
         val link = store.current()?.takeIf { it.problem != HabitsFileProblem.OTHER_PHONE } ?: return SaveResult.NOT_SAVED
@@ -124,7 +127,7 @@ class HabitsFileSync(
     private suspend fun checkAndSave(link: HabitsFileLink): SaveResult {
         val habits = backup.export().habits
         val lastSave = link.lastSave ?: return replace(link, habits)
-        return when (val found = link.compareWith(documents.read(link.document), lastSave)) {
+        return when (val found = link.compareWith(documents.read(link.document, HabitsFileCodec.MAX_BYTES), lastSave)) {
             FoundFile.OtherPhones -> note(link, link.copy(problem = HabitsFileProblem.OTHER_PHONE), SaveResult.NOT_SAVED)
 
             FoundFile.NewerVersion -> note(link, link.copy(problem = HabitsFileProblem.NEWER_VERSION), SaveResult.NOT_SAVED)
@@ -132,9 +135,9 @@ class HabitsFileSync(
             FoundFile.Unreadable -> if (link.unreadable) replace(link, habits, edited = true) else note(link, link.copy(unreadable = true), SaveResult.NOT_SAVED)
 
             is FoundFile.Ours -> when {
-                habits.isEmpty() && found.holdsHabits -> note(link, link.copy(problem = HabitsFileProblem.NO_HABITS_ON_PHONE), SaveResult.NOT_SAVED)
+                found.habits.isNotEmpty() && habits.none { it.uuid in found.habits } -> note(link, link.copy(problem = HabitsFileProblem.HABITS_GONE), SaveResult.NOT_SAVED)
                 found.edited -> replace(link, habits, edited = true)
-                digestOf(encode(link, lastSave.at, habits)) == lastSave.digest -> note(link, link.copy(problem = null, unreadable = false), SaveResult.UNCHANGED)
+                digestOf(clock.encode(HabitsFile(link.writer, lastSave.at, habits))) == lastSave.digest -> note(link, link.copy(problem = null, unreadable = false), SaveResult.UNCHANGED)
                 else -> replace(link, habits)
             }
         }
@@ -153,7 +156,7 @@ class HabitsFileSync(
     private suspend fun replace(link: HabitsFileLink, habits: List<BackupHabit>, edited: Boolean = false): SaveResult = withContext(NonCancellable) {
         if (!backup.reachDisk()) return@withContext SaveResult.NOT_SAVED
         val savedAt = Instant.ofEpochMilli(clock.millis())
-        val text = encode(link, savedAt, habits)
+        val text = clock.encode(HabitsFile(link.writer, savedAt, habits))
         documents.write(link.document, text)
         val label = documents.label(link.document)
         store.set(
@@ -168,6 +171,6 @@ class HabitsFileSync(
         )
         SaveResult.SAVED
     }
-
-    private fun encode(link: HabitsFileLink, savedAt: Instant, habits: List<BackupHabit>): String = HabitsFileCodec.encode(HabitsFile(link.writer, savedAt, habits), LocalDate.now(clock), clock.zone)
 }
+
+private fun Clock.encode(file: HabitsFile): String = HabitsFileCodec.encode(file, LocalDate.now(this), zone)

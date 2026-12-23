@@ -73,9 +73,10 @@ class SyncViewModelTest {
     fun `picking a file with habits asks, and cancelling changes nothing`() = runBlocking {
         other.addHabit("Read")
         other.sync.start(FILE)
+        clock.advance(Duration.ofHours(2))
         val before = documents.files.getValue(FILE)
         viewModel.onAction(SyncAction.FilePicked(FILE))
-        assertEquals(RestoreQuestion(habitCount = 1, phoneHasHabits = false), stateWhere { it.question != null }.question)
+        assertEquals(RestoreQuestion(habitCount = 1, phoneHasHabits = false, saved = "Saved 2 hours ago"), stateWhere { it.question != null }.question)
 
         viewModel.onAction(SyncAction.DismissQuestion)
 

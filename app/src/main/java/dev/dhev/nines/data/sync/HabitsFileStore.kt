@@ -19,7 +19,7 @@ enum class HabitsFileProblem {
     CANNOT_SAVE,
     OTHER_PHONE,
     NEWER_VERSION,
-    NO_HABITS_ON_PHONE,
+    HABITS_GONE,
 }
 
 data class LastSave(

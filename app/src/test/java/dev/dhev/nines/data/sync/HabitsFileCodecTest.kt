@@ -88,6 +88,8 @@ class HabitsFileCodecTest {
         val text = encode(habit())
         listOf(
             text.dropLast(20),
+            text + text.takeLast(20),
+            text.dropLast(1) + ",\"x\":" + "[".repeat(100_000) + "]".repeat(100_000) + "}",
             "[]",
             text.replace("2026-12-21", "yesterday"),
             text.replace("COMPLETED", "MAYBE"),

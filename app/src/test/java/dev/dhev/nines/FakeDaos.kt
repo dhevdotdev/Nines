@@ -62,6 +62,10 @@ internal class FakeScheduleDao(
         return scheduleVersion.id
     }
 
+    override suspend fun deleteVersions(habitId: Long) {
+        schedules.value = schedules.value.filter { it.habitId != habitId }
+    }
+
     override fun observeVersions(habitId: Long): Flow<List<ScheduleVersionEntity>> = schedules.map { values -> values.filter { it.habitId == habitId } }
 
     override suspend fun getVersions(habitId: Long): List<ScheduleVersionEntity> = schedules.value.filter {

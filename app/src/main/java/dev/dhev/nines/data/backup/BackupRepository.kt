@@ -21,7 +21,7 @@ data class ImportSummary(
  * Exports every Habit (archived ones included) with its Schedule history and Entries, and merges
  * an export back in. Import only adds: a Habit is matched by uuid, an existing Habit is never
  * edited, and an Entry or Schedule version already present for the same day is left as it is, so
- * importing the same file twice changes nothing the second time.
+ * importing the same file twice changes nothing the second time. [restore] is for the habits file.
  */
 class BackupRepository(
     private val database: NinesDatabase,
@@ -84,20 +84,25 @@ class BackupRepository(
         ImportSummary(habitsAdded, entriesAdded, untouched)
     }
 
-    private suspend fun insertHabit(incoming: BackupHabit): Long = habitDao.insert(
-        HabitEntity(
-            uuid = incoming.uuid,
-            name = incoming.name,
-            type = incoming.type,
-            unit = incoming.unit,
-            color = incoming.color,
-            iconKey = incoming.iconKey,
-            backgroundStyleKey = incoming.backgroundStyleKey,
-            position = habitDao.nextPosition(),
-            archivedAt = incoming.archivedAt,
-            createdAt = incoming.createdAt,
-        ),
-    )
+    /**
+     * Brings back Habits from a habits file, which can be newer than this phone. Unlike [import], a
+     * Habit already here takes the file's details and Schedule, and each day keeps the later Entry.
+     */
+    suspend fun restore(habits: List<BackupHabit>) = database.withTransaction {
+        for (incoming in habits) {
+            val existing = habitDao.getByUuid(incoming.uuid)
+            if (existing != null) {
+                habitDao.update(incoming.toEntity(existing.position).copy(id = existing.id))
+                scheduleVersionDao.deleteVersions(existing.id)
+            }
+            val habitId = existing?.id ?: insertHabit(incoming)
+            mergeSchedule(habitId, incoming)
+            val known = entryDao.getEntries(habitId).associateBy { it.date }
+            addEntries(habitId, incoming.entries.filter { entry -> known[entry.date]?.updatedAt?.isBefore(entry.updatedAt) ?: true })
+        }
+    }
+
+    private suspend fun insertHabit(incoming: BackupHabit): Long = habitDao.insert(incoming.toEntity(position = habitDao.nextPosition()))
 
     private suspend fun mergeSchedule(habitId: Long, incoming: BackupHabit) {
         val known = scheduleVersionDao.getVersions(habitId).map { it.effectiveFromDate }.toSet()
@@ -118,20 +123,35 @@ class BackupRepository(
     private suspend fun mergeEntries(habitId: Long, incoming: BackupHabit): Int {
         val known = entryDao.getEntries(habitId).map { it.date }.toSet()
         val fresh = incoming.entries.filter { it.date !in known }
-        fresh.forEach {
-            entryDao.upsert(
-                EntryEntity(
-                    habitId = habitId,
-                    date = it.date,
-                    state = it.state,
-                    numericValue = it.numericValue,
-                    notes = it.notes,
-                    tzOffsetMinutes = it.tzOffsetMinutes,
-                    createdAt = it.createdAt,
-                    updatedAt = it.updatedAt,
-                ),
-            )
-        }
+        addEntries(habitId, fresh)
         return fresh.size
     }
+
+    private suspend fun addEntries(habitId: Long, entries: List<BackupEntry>) = entries.forEach {
+        entryDao.upsert(
+            EntryEntity(
+                habitId = habitId,
+                date = it.date,
+                state = it.state,
+                numericValue = it.numericValue,
+                notes = it.notes,
+                tzOffsetMinutes = it.tzOffsetMinutes,
+                createdAt = it.createdAt,
+                updatedAt = it.updatedAt,
+            ),
+        )
+    }
 }
+
+private fun BackupHabit.toEntity(position: Int) = HabitEntity(
+    uuid = uuid,
+    name = name,
+    type = type,
+    unit = unit,
+    color = color,
+    iconKey = iconKey,
+    backgroundStyleKey = backgroundStyleKey,
+    position = position,
+    archivedAt = archivedAt,
+    createdAt = createdAt,
+)

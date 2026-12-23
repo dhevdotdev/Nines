@@ -204,7 +204,7 @@ private fun problemText(problem: HabitsFileProblem, name: String): Pair<String, 
     HabitsFileProblem.CANNOT_SAVE -> "Can't save to $name" to "Your habits are safe. Nines will try again, or pick another file"
     HabitsFileProblem.OTHER_PHONE -> "Another phone saves here now" to "This one stopped. Pick the file again to save from here"
     HabitsFileProblem.NEWER_VERSION -> "Update Nines to keep saving" to "A newer version of Nines saved $name"
-    HabitsFileProblem.NO_HABITS_ON_PHONE -> "This phone has no habits" to "$name still has yours. Pick it to bring them back"
+    HabitsFileProblem.HABITS_GONE -> "Your saved habits aren't on this phone" to "$name still has them. Pick it to bring them back"
 }
 
 @Composable
@@ -215,13 +215,15 @@ internal fun RestoreDialog(
     val habits = if (question.habitCount == 1) "1 habit" else "${question.habitCount} habits"
     AlertDialog(
         onDismissRequest = { onAction(SyncAction.DismissQuestion) },
-        title = { Text(if (question.phoneHasHabits) "This file has other history" else "Restore $habits?") },
+        title = { Text(if (question.phoneHasHabits) "This file doesn't match your phone" else "Restore $habits?") },
         text = {
             Text(
                 if (question.phoneHasHabits) {
-                    "It holds $habits, with something this phone doesn't have. Adding it keeps everything already on this phone."
+                    "${question.saved}, with $habits.\n\n" +
+                        "Adding it brings in what this phone lacks. If both have a habit, the file's details and the later entries win.\n\n" +
+                        "Replacing it keeps only what's on this phone."
                 } else {
-                    "Nines adds them to this phone, then keeps the file up to date."
+                    "${question.saved}. Nines adds them to this phone, then keeps the file up to date."
                 },
             )
         },

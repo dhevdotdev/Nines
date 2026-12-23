@@ -95,6 +95,13 @@ An Entry's `state` is `COMPLETED`, `SKIPPED`, or `IN_PROGRESS` for a value that 
 
 ## Restoring
 
-Pick the file in Settings, under Sync, on a new phone or after reinstalling. Nines adds what the phone doesn't have and never changes a Habit or day already on it. That phone then takes over the file, and the old one stops saving.
+Pick the file in Settings, under Sync, on a new phone or after reinstalling. Nines asks first and says when the file was saved, because a storage app can hand over an older copy.
+
+If the phone has none of the file's Habits, Nines adds them. If it has some of them and they differ, you choose:
+
+- **Add to this phone** adds what the phone lacks. For a Habit that both have, the file's details and Schedule replace the phone's, and each day keeps the Entry with the later `updatedAt`.
+- **Replace the file** leaves the phone as it is and saves over the file.
+
+That phone then takes over the file, and the old one stops saving.
 
 Reminders aren't in the file, so set them again.

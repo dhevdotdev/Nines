@@ -28,7 +28,7 @@ internal class FakeDocuments : Documents {
         held -= document
     }
 
-    override suspend fun read(document: String): String = files[document] ?: throw FileNotFoundException(document)
+    override suspend fun read(document: String, maxBytes: Int): String = files[document]?.take(maxBytes) ?: throw FileNotFoundException(document)
 
     override suspend fun write(document: String, text: String) {
         beforeWrite?.also { beforeWrite = null }?.invoke()
