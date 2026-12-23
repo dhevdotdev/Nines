@@ -2,7 +2,6 @@ package dev.dhev.nines.ui.onboarding
 
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
@@ -23,7 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -94,7 +92,7 @@ private val pages =
 fun OnboardingScreen(
     onComplete: () -> Unit,
     onExit: () -> Unit,
-    /** Reopened from Settings: Back on the first page belongs to navigation, with its own preview. */
+    /** Reopened from Settings: Back on the first page belongs to navigation. */
     replay: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
@@ -102,7 +100,9 @@ fun OnboardingScreen(
     val scope = rememberCoroutineScope()
     val currentPage = pagerState.currentPage
 
-    PageBackHandler(pagerState)
+    BackHandler(enabled = currentPage > 0) {
+        scope.launch { pagerState.animateScrollToPage(currentPage - 1) }
+    }
     BackHandler(enabled = currentPage == 0 && !replay, onBack = onExit)
 
     Scaffold(
@@ -166,30 +166,6 @@ fun OnboardingScreen(
                     textAlign = TextAlign.Center,
                 )
             }
-        }
-    }
-}
-
-/** Back steps to the previous page and, as a gesture, drags the pager along with the finger. */
-@Composable
-private fun PageBackHandler(pagerState: PagerState) {
-    val scope = rememberCoroutineScope()
-    // The gesture itself moves currentPage, so it must not switch its own handler off midway.
-    var dragging by remember { mutableStateOf(false) }
-    PredictiveBackHandler(enabled = dragging || pagerState.currentPage > 0) { events ->
-        val from = pagerState.currentPage
-        var target = from
-        dragging = true
-        try {
-            events.collect { event ->
-                val position = from - event.progress
-                val page = position.roundToInt()
-                pagerState.scrollToPage(page, position - page)
-            }
-            target = from - 1
-        } finally {
-            dragging = false
-            scope.launch { pagerState.animateScrollToPage(target) }
         }
     }
 }
