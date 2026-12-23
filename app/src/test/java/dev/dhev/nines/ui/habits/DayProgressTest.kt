@@ -34,7 +34,7 @@ class DayProgressTest {
 
         assertEquals(1f, progress.getValue(today.minusDays(6)), 0f)
         assertEquals(1f / 3f, progress.getValue(today.minusDays(5)), 0.001f)
-        assertEquals(2f / 3f, progress.getValue(today.minusDays(1)), 0.001f)
+        assertEquals(1f, progress.getValue(today.minusDays(1)), 0f)
         assertEquals(2f / 3f, progress.getValue(today), 0.001f)
     }
 
