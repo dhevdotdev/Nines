@@ -1,5 +1,6 @@
 package dev.dhev.nines.benchmark
 
+import android.content.Context
 import android.content.Intent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -58,6 +59,16 @@ class ReleaseSmokeTest {
         device.pressBack()
         assertTrue("Back did not return to the list", device.wait(Until.hasObject(By.desc("Add habit")), TIMEOUT))
         assertTrue("The app is no longer running", device.executeShellCommand("pidof $PACKAGE").isNotBlank())
+    }
+
+    /** Glance builds the widget's tap handler by name and swallows the failure, so a tap would just do nothing. */
+    @Test
+    fun widgetTapHandlerSurvivesShrinking() {
+        val app = instrumentation.context.createPackageContext(
+            PACKAGE,
+            Context.CONTEXT_INCLUDE_CODE or Context.CONTEXT_IGNORE_SECURITY,
+        )
+        app.classLoader.loadClass("$PACKAGE.widget.ToggleHabitCallback").getDeclaredConstructor().newInstance()
     }
 
     private fun hideKeyboard() {
