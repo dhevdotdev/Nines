@@ -17,6 +17,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
@@ -25,6 +26,7 @@ import dev.dhev.nines.data.AppearancePreferences
 import dev.dhev.nines.data.AppearancePreferencesStore
 import dev.dhev.nines.data.OnboardingCompletionStore
 import dev.dhev.nines.data.ReminderPreferencesStore
+import dev.dhev.nines.data.sync.HabitsFileSync
 import dev.dhev.nines.ui.habits.FullScreenLoadingIndicator
 import dev.dhev.nines.ui.habits.HabitDetailScreen
 import dev.dhev.nines.ui.habits.HabitDetailViewModel
@@ -37,6 +39,7 @@ import dev.dhev.nines.ui.nav.HabitsRoute
 import dev.dhev.nines.ui.nav.OnboardingRoute
 import dev.dhev.nines.ui.nav.ScreenTransitions
 import dev.dhev.nines.ui.nav.SettingsRoute
+import dev.dhev.nines.ui.nav.SyncRoute
 import dev.dhev.nines.ui.nav.rememberPlainBackDecorator
 import dev.dhev.nines.ui.onboarding.OnboardingScreen
 import dev.dhev.nines.ui.settings.AppearanceScreen
@@ -45,8 +48,12 @@ import dev.dhev.nines.ui.settings.ArchivedHabitsScreen
 import dev.dhev.nines.ui.settings.ArchivedHabitsViewModel
 import dev.dhev.nines.ui.settings.DataBackupViewModel
 import dev.dhev.nines.ui.settings.SettingsScreen
+import dev.dhev.nines.ui.settings.SyncAction
+import dev.dhev.nines.ui.settings.SyncScreen
+import dev.dhev.nines.ui.settings.SyncViewModel
 import dev.dhev.nines.ui.theme.NinesTheme
 import kotlinx.coroutines.launch
+import org.koin.android.ext.android.inject
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -56,6 +63,13 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val OPEN_HABIT_ID = "dev.dhev.nines.OPEN_HABIT_ID"
         const val OPEN_VALUE_EDITOR = "dev.dhev.nines.OPEN_VALUE_EDITOR"
+    }
+
+    private val habitsFile: HabitsFileSync by inject()
+
+    override fun onStart() {
+        super.onStart()
+        lifecycleScope.launch { habitsFile.save() }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -153,6 +167,7 @@ private fun NinesNavRoot(
                 SettingsScreen(
                     onExportClick = { exportLauncher.launch("nines-${LocalDate.now()}.json") },
                     onImportClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
+                    onSyncClick = { backStack.add(SyncRoute) },
                     message = backupMessage,
                     onMessageShown = backupViewModel::messageShown,
                     onBack = dropUnlessResumed { backStack.removeLastOrNull() },
@@ -163,6 +178,24 @@ private fun NinesNavRoot(
                     onCombineSimultaneousChange = { enabled ->
                         scope.launch { reminderPreferencesStore.setCombineSimultaneous(enabled) }
                     },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+            entry<SyncRoute> {
+                val viewModel = koinViewModel<SyncViewModel>()
+                val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                val createLauncher = rememberLauncherForActivityResult(
+                    ActivityResultContracts.CreateDocument("application/json"),
+                ) { uri -> uri?.let { viewModel.onAction(SyncAction.FileCreated(it.toString())) } }
+                val openLauncher = rememberLauncherForActivityResult(
+                    ActivityResultContracts.OpenDocument(),
+                ) { uri -> uri?.let { viewModel.onAction(SyncAction.FilePicked(it.toString())) } }
+                SyncScreen(
+                    uiState = uiState,
+                    onAction = viewModel::onAction,
+                    onCreateFile = { createLauncher.launch("nines-habits.json") },
+                    onPickFile = { openLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
+                    onBack = dropUnlessResumed { backStack.removeLastOrNull() },
                     modifier = Modifier.fillMaxSize(),
                 )
             }

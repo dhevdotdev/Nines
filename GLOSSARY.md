@@ -48,6 +48,10 @@ _Avoid_: Treating a notification dismissal as completion or a miss.
 **Snooze**:
 Temporarily deferring a Reminder without changing the Habit’s Entry. In contrast, “Not today” is an explicit `SKIPPED` Entry and is therefore a real tracking decision.
 
+**Habits file**:
+A file the user picked that one phone keeps up to date with every Habit. Only Nines writes it.
+_Avoid_: Backup, export — an export is a one-time file made by hand.
+
 **App color source**:
 The user-facing origin of Nines’ root appearance: Wallpaper, a named Nines or theme-inspired palette, or Custom. It determines the app-wide Material color scheme, not a Habit’s identity color.
 

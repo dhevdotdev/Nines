@@ -4,6 +4,7 @@ import dev.dhev.nines.appearance.AppColorSource
 import dev.dhev.nines.data.local.entity.EntryState
 import dev.dhev.nines.data.local.entity.HabitType
 import dev.dhev.nines.data.local.entity.TargetKind
+import dev.dhev.nines.data.sync.HabitsFileProblem
 import dev.dhev.nines.scoring.DayMark
 import dev.dhev.nines.scoring.FrequencyProgress
 import dev.dhev.nines.scoring.FrequencyTargetKind
@@ -16,6 +17,8 @@ import dev.dhev.nines.ui.habits.HabitsUiState
 import dev.dhev.nines.ui.settings.AppearanceUiState
 import dev.dhev.nines.ui.settings.ArchivedHabitItem
 import dev.dhev.nines.ui.settings.ArchivedHabitsUiState
+import dev.dhev.nines.ui.settings.HabitsFileItem
+import dev.dhev.nines.ui.settings.SyncUiState
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlin.random.Random
@@ -161,6 +164,14 @@ object RenderData {
         ),
         isLoading = false,
     )
+
+    fun syncOff() = SyncUiState()
+
+    fun syncOn() = SyncUiState(habitsFile = HabitsFileItem("nines-habits.json", "Drive", "Saved 2 minutes ago"))
+
+    fun syncProblem(problem: HabitsFileProblem) = SyncUiState(habitsFile = syncOn().habitsFile?.copy(problem = problem))
+
+    fun syncReplacedEdit() = SyncUiState(habitsFile = syncOn().habitsFile?.copy(replacedAnEdit = true))
 
     fun archivedEmpty() = ArchivedHabitsUiState(isLoading = false)
 }

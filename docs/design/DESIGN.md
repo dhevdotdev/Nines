@@ -46,6 +46,7 @@ The design memory for Nines. Read it before any UI work and update it when a dec
 ## Patterns in use
 
 - Lists and settings: `SegmentedListItem` groups with `ListItemDefaults.segmentedShapes`, group header `labelLarge` in `primary`. No chevrons.
+- A settings row that reports a problem swaps its badge to `errorContainer` with a `PriorityHigh` icon, says what happened in its label and what to do in its supporting text, and does it when tapped (Sync).
 - Single choice among two or three: `ConnectedChoiceRow` (connected `ToggleButton`s).
 - Day progress: "2 of 6 done" over a `LinearWavyProgressIndicator`, which becomes the all-done banner.
 - Home-screen widget (`widget/`): compact, so four habits fit in 4x2. One line per habit on the row's tinted card: a 28dp Score bloom, the name, the value when measurable, and a 24dp check-off control that is an open ring until logged and a filled bloom after. It uses the app's palette, not the system's. Blooms are drawn by `drawBloom` into white masks the launcher tints.
