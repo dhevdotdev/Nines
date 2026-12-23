@@ -41,6 +41,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -104,6 +105,10 @@ fun DayRail(
         }
     val days = remember(weekStart) { (0 until RAIL_WINDOW_DAYS).map { weekStart.plusDays(it.toLong()) } }
     val haptics = LocalHapticFeedback.current
+    // Saved with the screen, so coming Back shows the week as it was left instead of building it again.
+    var entered by rememberSaveable { mutableStateOf(false) }
+    val playEntrance = remember { !entered }
+    LaunchedEffect(Unit) { entered = true }
     // A plain Row with equal weights, not a LazyRow - exactly 7 days always exist, so dividing
     // the full available width evenly guarantees every chip renders whole. A LazyRow sized to
     // each chip's natural width overflows on most screens, clipping the last day right at the
@@ -121,6 +126,7 @@ fun DayRail(
             DayChip(
                 date = date,
                 index = index,
+                playEntrance = playEntrance,
                 isSelected = date == selectedDate,
                 isToday = date == today,
                 isFuture = isFuture,
@@ -205,6 +211,7 @@ private fun CalendarDialog(
 private fun DayChip(
     date: LocalDate,
     index: Int,
+    playEntrance: Boolean,
     isSelected: Boolean,
     isToday: Boolean,
     isFuture: Boolean,
@@ -222,10 +229,10 @@ private fun DayChip(
     // appearing flat-footed all at once - each chip trails the previous by 40ms. (No M3-specified
     // stagger figure exists for this; chosen empirically, not cited as spec.)
     // With animations off the chips appear at once, so none sits invisible and untappable.
-    val reducedMotion = MaterialTheme.motionScheme.isReduced
-    val entrance = remember { Animatable(if (reducedMotion) 1f else 0f) }
+    val animateIn = playEntrance && !MaterialTheme.motionScheme.isReduced
+    val entrance = remember { Animatable(if (animateIn) 0f else 1f) }
     LaunchedEffect(Unit) {
-        if (!reducedMotion) {
+        if (animateIn) {
             delay(index * 40L)
             entrance.animateTo(1f, animationSpec = spatialSpec)
         }
@@ -235,8 +242,11 @@ private fun DayChip(
     // (see CheckOffButton) - the gesture IS the animation driver there too, so reusing it here
     // keeps every "you just committed to something" moment in the app feeling like one language.
     val selectionPop = remember { Animatable(1f) }
+    var wasSelected by remember { mutableStateOf(isSelected) }
     LaunchedEffect(isSelected) {
-        if (isSelected) {
+        val justSelected = isSelected && !wasSelected
+        wasSelected = isSelected
+        if (justSelected) {
             selectionPop.snapTo(0.8f)
             selectionPop.animateTo(1f, animationSpec = spatialSpec)
         }
@@ -255,13 +265,13 @@ private fun DayChip(
     // The ring is the day's completion: it sweeps from empty on the first appearance (trailing the
     // chip's own entrance) and follows any later change as a spring, so ticking a habit visibly
     // pushes the ring forward. Reaching a full ring pops the disc with the same overshoot spring.
-    val ringSweep = remember { Animatable(if (reducedMotion) (progress ?: 0f) else 0f) }
+    val ringSweep = remember { Animatable(if (animateIn) 0f else (progress ?: 0f)) }
     val completionPop = remember { Animatable(1f) }
     val ringSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
     val haptics = LocalHapticFeedback.current
     var wasComplete by remember { mutableStateOf(progress == 1f) }
     LaunchedEffect(progress) {
-        if (ringSweep.value == 0f && progress != null) delay(index * 40L + 120L)
+        if (animateIn && ringSweep.value == 0f && progress != null) delay(index * 40L + 120L)
         ringSweep.animateTo(progress ?: 0f, animationSpec = ringSpec)
     }
     val isComplete = progress == 1f
