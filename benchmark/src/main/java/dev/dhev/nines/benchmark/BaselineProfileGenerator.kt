@@ -39,7 +39,7 @@ class BaselineProfileGenerator {
         app.find(By.text("Appearance"), "Settings").click()
         app.find(By.text("Nines palettes"), "Appearance")
         app.back()
-        app.find(By.text("Archived habits"), "Settings again")
+        app.find(By.text("Export habits"), "Settings again")
         app.back()
         app.find(By.desc("Add habit"), "The habit list again")
     }
