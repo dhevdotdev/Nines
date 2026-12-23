@@ -7,11 +7,15 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import androidx.navigationevent.DirectNavigationEventInput
+import androidx.navigationevent.NavigationEvent
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import dev.dhev.nines.appearance.AppColorSource
 import dev.dhev.nines.ui.onboarding.OnboardingScreen
@@ -41,6 +45,7 @@ class ScreenTransitionsTest {
             NavDisplay(
                 backStack = backStack,
                 onBack = { backStack.removeLastOrNull() },
+                entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberLeavingCornersDecorator()),
                 transitionSpec = { transitions.forward() },
                 popTransitionSpec = { transitions.back() },
                 predictivePopTransitionSpec = { edge -> transitions.gestureBack(edge) },
@@ -57,24 +62,46 @@ class ScreenTransitionsTest {
     private fun left(text: String) = compose.onNodeWithText(text).getUnclippedBoundsInRoot().left
 
     @Test
-    fun `leaving the tour slides it off and uncovers settings`() {
+    fun `leaving the tour moves it a short way and is over quickly`() {
         show()
         compose.waitForIdle()
-        val restingSkip = left("Skip")
+        val resting = left("Skip")
         compose.mainClock.autoAdvance = false
-
         compose.runOnUiThread { backStack.removeLastOrNull() }
+
+        var furthest = resting
         var frames = 0
-        while (left("Skip") <= restingSkip + 60.dp && frames++ < 60) {
+        while (compose.onAllNodesWithText("Skip").fetchSemanticsNodes().isNotEmpty() && frames < 120) {
+            furthest = maxOf(furthest, left("Skip"))
             compose.waitForIdle()
             compose.mainClock.advanceTimeByFrame()
+            frames++
         }
-        captureScreenRoboImage("build/screenshots/motion/tour_back_mid.png")
 
-        assertTrue("the tour moves right", left("Skip") > restingSkip + 60.dp)
-        compose.mainClock.advanceTimeBy(1_500)
-        compose.onNodeWithText("Skip").assertDoesNotExist()
+        assertTrue("moved ${furthest - resting}", furthest - resting in 10.dp..80.dp)
+        assertTrue("took $frames frames", frames < 40)
         compose.onNodeWithText("Appearance").assertExists()
+    }
+
+    @Test
+    fun `the back gesture lifts the screen off the one below`() {
+        show()
+        compose.waitForIdle()
+        val input = DirectNavigationEventInput()
+        compose.runOnUiThread {
+            compose.activity.navigationEventDispatcher.addInput(input)
+            input.backStarted(NavigationEvent(swipeEdge = NavigationEvent.EDGE_LEFT, progress = 0f))
+            input.backProgressed(NavigationEvent(swipeEdge = NavigationEvent.EDGE_LEFT, progress = 0.5f))
+        }
+        compose.waitForIdle()
+        captureScreenRoboImage("build/screenshots/motion/back_gesture_half.png")
+        compose.onNodeWithText("Skip").assertExists()
+        compose.onNodeWithText("Appearance").assertExists()
+
+        compose.runOnUiThread { input.backCompleted() }
+        compose.waitForIdle()
+        compose.onNodeWithText("Skip").assertDoesNotExist()
+        assertEquals(listOf<Any>(SettingsRoute), backStack.toList())
     }
 
     @Test

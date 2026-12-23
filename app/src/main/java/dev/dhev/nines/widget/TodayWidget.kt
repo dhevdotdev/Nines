@@ -3,6 +3,7 @@ package dev.dhev.nines.widget
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
+import androidx.annotation.Keep
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -102,6 +103,8 @@ class TodayWidgetReceiver : GlanceAppWidgetReceiver() {
     }
 }
 
+/** Glance creates this by reflection, and its own shrinker rule keeps the class but not the constructor. */
+@Keep
 class ToggleHabitCallback : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val habitId = parameters[HabitIdKey] ?: return
