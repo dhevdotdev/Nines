@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -31,7 +32,6 @@ import dev.dhev.nines.ui.theme.Spacing
 import dev.dhev.nines.ui.theme.rememberHabitColors
 import java.time.LocalDate
 import java.time.format.TextStyle
-import java.util.Locale
 
 private const val WEEK_DAYS = 7
 
@@ -94,7 +94,8 @@ private fun WeekGlanceColumn(
     val marks = habits.map { it.recentDays[index] }
     val done = marks.count { it == DayMark.COMPLETED }
     val total = marks.count { it != DayMark.NOT_TRACKED }
-    val dayName = date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault())
+    val locale = LocalConfiguration.current.locales[0]
+    val dayName = date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale)
     val description = "$dayName ${date.dayOfMonth}: $done of $total done"
     Column(
         modifier = Modifier
