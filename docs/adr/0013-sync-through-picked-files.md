@@ -35,7 +35,7 @@ The file picker has no way to say "save only if nobody else changed this", and a
 - The export format (ADR 0012) does not change.
 - Every change has an id. The phone keeps the ids it has handled for good, in the same transaction as the change itself, so an older copy or a crash never applies one twice.
 - Every change says what it expects the phone to have. If the phone has something else, the phone wins and the change is skipped.
-- Changes need a habits file, because that is the only place to report the results. Nines saves that file before it applies anything new, so a phone that was emptied or replaced finds out first and applies nothing.
+- Changes need a habits file, because that is the only place to report the results. Nines saves that file before it applies anything new, so a phone that was emptied or replaced finds out first and applies nothing. While that file is unreadable, new changes wait.
 - Nines asks the user before one read clears more than 10 Entries, and remembers which ones until the user answers. An older copy that lists fewer of them can't get past the question.
 - A tap and a change can meet, so every write that depends on a read shares a transaction with it. The editor saves only the fields the user changed, because a change can arrive while it is open.
 - The changes file has no way to delete a Habit (ADR 0001).

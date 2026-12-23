@@ -101,12 +101,15 @@ class ChangesFileSync(
         return link.copy(held = emptySet(), waiting = emptyList(), clearsWaiting = 0)
     }
 
-    /** Saves first when there is something new, which finds out if the phone was emptied or replaced since the last save. */
+    /**
+     * Saves first when there is something new, which finds out if the phone was emptied or replaced
+     * since the last save. An unreadable habits file can't tell, so the changes wait for the next sync.
+     */
     private suspend fun handle(link: ChangesFileLink, listed: List<Change>, agreed: Boolean): ChangesFileLink {
         val new = applier.unhandled(listed)
         if (new.isNotEmpty()) {
             habitsFile.save()
-            if (!canReport()) return link
+            if (!canReport() || habitsFileStore.current()?.unreadableSince != null) return link
         }
         val settled = link.settle(new, agreed)
         if (settled.waiting.isEmpty()) new.forEach { applier.apply(it) }

@@ -519,6 +519,67 @@ class ChangesFileSyncTest {
         assertEquals(listOf("Read", "Run", "Stretch"), file.habits.map { it.name })
     }
 
+    /** Leaves the habits file as a storage app can while it writes a shorter copy over a longer one. */
+    private fun halfWrite(): String = documents.files.getValue(HABITS).also { documents.files[HABITS] = it + it.takeLast(200) }
+
+    @Test
+    fun `changes wait while the habits file is half written, and nobody is said to have edited it`() = runBlocking {
+        val whole = halfWrite()
+        send(setEntry("a", run, """{"state":"COMPLETED"}"""))
+        assertNull(entry(run))
+        assertFalse(phone.link().replacedAnEdit)
+
+        documents.files[HABITS] = whole
+        phone.changes.sync()
+        assertNotNull(entry(run))
+        assertEquals(listOf("a"), reported("applied"))
+        assertFalse(phone.link().replacedAnEdit)
+    }
+
+    @Test
+    fun `changes apply once a damaged habits file has been replaced`() = runBlocking {
+        halfWrite()
+        send(setEntry("a", run, """{"state":"COMPLETED"}"""))
+        clock.advance(Duration.ofMinutes(1))
+
+        phone.changes.sync()
+
+        assertNotNull(entry(run))
+        assertEquals(listOf("a"), reported("applied"))
+    }
+
+    @Test
+    fun `a replaced phone doesn't take a half written file back`() = runBlocking {
+        val other = Phone(folder.newFolder(), documents, clock)
+        try {
+            clock.advance(Duration.ofMinutes(1))
+            other.addHabit("Swim")
+            other.sync.start(HABITS)
+            halfWrite()
+            val before = documents.files.getValue(HABITS)
+
+            send(setEntry("a", run, """{"state":"COMPLETED"}"""))
+
+            assertNull(entry(run))
+            assertEquals(before, documents.files.getValue(HABITS))
+        } finally {
+            other.close()
+        }
+    }
+
+    @Test
+    fun `an emptied phone doesn't replace a half written file`() = runBlocking {
+        phone.db.clearAllTables()
+        phone.addHabit("Swim")
+        halfWrite()
+        val before = documents.files.getValue(HABITS)
+
+        send(addHabit("a"))
+
+        assertEquals(listOf("Swim"), phone.names())
+        assertEquals(before, documents.files.getValue(HABITS))
+    }
+
     @Test
     fun `an old change doesn't apply again after stopping and moving to another phone`() = runBlocking {
         send(onHabit("a", "archiveHabit", run.uuid))
