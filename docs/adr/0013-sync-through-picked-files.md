@@ -24,6 +24,7 @@ The file picker has no way to say "save only if nobody else changed this", and a
 ## Consequences
 
 - Nines never merges the habits file. If someone edits it, the next save replaces the edit, and the Sync screen says so.
+- The file is never ahead of the phone's disk. Nines makes SQLite write the habits it read to disk before it writes them to the file, and leaves the file for the next save if SQLite can't finish. Otherwise a power cut after a restore could take the history from both.
 - Each time a phone starts using the file it writes a new `writer` id. A phone that finds another id stops saving.
 - `savedAt` tells an older copy from an edited one: an edit changes the contents under the same `savedAt`.
 - A save is never confirmed by reading the file straight back, because the storage app may still be writing its copy. The next check compares it.

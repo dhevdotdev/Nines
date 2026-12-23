@@ -1,6 +1,8 @@
 package dev.dhev.nines.data.sync
 
 import android.app.Application
+import android.database.DatabaseUtils
+import android.database.sqlite.SQLiteDatabase
 import dev.dhev.nines.data.backup.BackupCodec
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
@@ -107,6 +109,25 @@ class HabitsFileSyncTest {
 
         assertEquals(SaveResult.SAVED, phone.sync.save())
         assertEquals(listOf("Read", "Run", "Swim"), saved().habits.map { it.name })
+    }
+
+    @Test
+    fun `nothing is written while the database can't reach the disk`() = runBlocking {
+        startWith("Read")
+        val before = documents.files.getValue(FILE)
+        SQLiteDatabase.openDatabase(phone.databaseFile.path, null, SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.ENABLE_WRITE_AHEAD_LOGGING).use { reader ->
+            reader.beginTransactionReadOnly()
+            DatabaseUtils.queryNumEntries(reader, "habits")
+            phone.addHabit("Run")
+
+            assertEquals(SaveResult.NOT_SAVED, phone.sync.save())
+            assertEquals(before, documents.files.getValue(FILE))
+            assertNull(phone.link().problem)
+            reader.endTransaction()
+        }
+
+        assertEquals(SaveResult.SAVED, phone.sync.save())
+        assertEquals(listOf("Read", "Run"), saved().habits.map { it.name })
     }
 
     @Test

@@ -145,8 +145,13 @@ class HabitsFileSync(
         return result
     }
 
-    /** Finishes once begun, so the file and the record of it agree. */
+    /**
+     * Writes nothing that a power cut could still take from the phone. [habits] were read before the
+     * database reaches the disk, so the file is never ahead of it. Finishes once begun, so the file
+     * and the record of it agree.
+     */
     private suspend fun replace(link: HabitsFileLink, habits: List<BackupHabit>, edited: Boolean = false): SaveResult = withContext(NonCancellable) {
+        if (!backup.reachDisk()) return@withContext SaveResult.NOT_SAVED
         val savedAt = Instant.ofEpochMilli(clock.millis())
         val text = encode(link, savedAt, habits)
         documents.write(link.document, text)

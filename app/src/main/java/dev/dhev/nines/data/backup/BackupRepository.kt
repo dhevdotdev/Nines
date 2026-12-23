@@ -1,5 +1,6 @@
 package dev.dhev.nines.data.backup
 
+import androidx.room.useWriterConnection
 import androidx.room.withTransaction
 import dev.dhev.nines.data.local.EntryDao
 import dev.dhev.nines.data.local.HabitDao
@@ -52,6 +53,21 @@ class BackupRepository(
                 )
             },
         )
+    }
+
+    /**
+     * Makes everything committed so far survive a power cut, which a commit alone does not
+     * (https://sqlite.org/pragma.html#pragma_synchronous). Never waits: returns false if a reader or
+     * writer kept SQLite from moving its whole log into the database file.
+     */
+    suspend fun reachDisk(): Boolean = database.useWriterConnection { connection ->
+        connection.usePrepared("PRAGMA wal_checkpoint(PASSIVE)") { result ->
+            result.step()
+            val wasBlocked = result.getLong(0) != 0L
+            val pagesInLog = result.getLong(1)
+            val pagesMoved = result.getLong(2)
+            !wasBlocked && pagesInLog == pagesMoved
+        }
     }
 
     suspend fun import(file: BackupFile): ImportSummary = database.withTransaction {
