@@ -43,7 +43,7 @@ Everything stays on your phone. Nines has no account, no ads, no analytics and n
 - Score, streak and best-streak history, always derived from your entries.
 - Reminders with Mark done, Not today and Snooze right from the notification.
 - Archive instead of delete. Archived habits keep their history and can be restored.
-- A last-seven-days glance at every habit on the home list.
+- The week strip on the home screen shows how much of each day you finished.
 - Export all habits and history to a JSON file, and import one back in. Import only adds, so it is safe to repeat.
 - Backs up with Android's device backup.
 
