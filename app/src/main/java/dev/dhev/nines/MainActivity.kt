@@ -6,7 +6,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -34,6 +36,7 @@ import dev.dhev.nines.ui.nav.HabitDetailRoute
 import dev.dhev.nines.ui.nav.HabitsRoute
 import dev.dhev.nines.ui.nav.OnboardingRoute
 import dev.dhev.nines.ui.nav.SettingsRoute
+import dev.dhev.nines.ui.nav.rememberLeavingCornersDecorator
 import dev.dhev.nines.ui.nav.rememberScreenTransitions
 import dev.dhev.nines.ui.onboarding.OnboardingScreen
 import dev.dhev.nines.ui.settings.AppearanceScreen
@@ -113,6 +116,7 @@ private fun NinesNavRoot(
     val transitions = rememberScreenTransitions()
     NavDisplay(
         backStack = backStack,
+        modifier = Modifier.background(MaterialTheme.colorScheme.surface),
         onBack = { backStack.removeLastOrNull() },
         transitionSpec = { transitions.forward() },
         popTransitionSpec = { transitions.back() },
@@ -121,6 +125,7 @@ private fun NinesNavRoot(
         listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator(),
+            rememberLeavingCornersDecorator(),
         ),
         entryProvider =
         entryProvider {
