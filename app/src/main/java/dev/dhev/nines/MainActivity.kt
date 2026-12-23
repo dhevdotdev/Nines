@@ -34,6 +34,7 @@ import dev.dhev.nines.ui.nav.HabitDetailRoute
 import dev.dhev.nines.ui.nav.HabitsRoute
 import dev.dhev.nines.ui.nav.OnboardingRoute
 import dev.dhev.nines.ui.nav.SettingsRoute
+import dev.dhev.nines.ui.nav.rememberScreenTransitions
 import dev.dhev.nines.ui.onboarding.OnboardingScreen
 import dev.dhev.nines.ui.settings.AppearanceScreen
 import dev.dhev.nines.ui.settings.AppearanceViewModel
@@ -90,13 +91,6 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/**
- * Screen-to-screen motion is intentionally left as Nav3's own built-in default transition here
- * (no custom transitionSpec) rather than a hand-rolled one — two different custom attempts (a
- * cross-screen SharedTransitionLayout container transform, then a self-contained expanding-card
- * overlay) both introduced more jank/flakiness than they were worth. Custom navigation motion is
- * deferred until later; the library's own default is the simplest thing that reliably works.
- */
 @Composable
 private fun NinesNavRoot(
     onboardingStore: OnboardingCompletionStore,
@@ -116,9 +110,13 @@ private fun NinesNavRoot(
             }
         }
 
+    val transitions = rememberScreenTransitions()
     NavDisplay(
         backStack = backStack,
         onBack = { backStack.removeLastOrNull() },
+        transitionSpec = { transitions.forward() },
+        popTransitionSpec = { transitions.back() },
+        predictivePopTransitionSpec = { edge -> transitions.gestureBack(edge) },
         entryDecorators =
         listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
@@ -175,27 +173,17 @@ private fun NinesNavRoot(
                 )
             }
             entry<OnboardingRoute> { route ->
-                OnboardingScreen(
-                    onComplete = {
-                        if (route.replay) {
-                            backStack.removeLastOrNull()
-                        } else {
-                            scope.launch { onboardingStore.markCompleted() }
-                            backStack.clear()
-                            backStack.add(HabitsRoute)
-                        }
-                    },
-                    onExit = {
-                        if (route.replay) {
-                            backStack.removeLastOrNull()
-                        } else {
-                            scope.launch { onboardingStore.markCompleted() }
-                            backStack.clear()
-                            backStack.add(HabitsRoute)
-                        }
-                    },
-                    modifier = Modifier.fillMaxSize(),
-                )
+                // Resumed only: a second tap while this screen is leaving would pop the one below too.
+                val leave = dropUnlessResumed {
+                    if (route.replay) {
+                        backStack.removeLastOrNull()
+                    } else {
+                        scope.launch { onboardingStore.markCompleted() }
+                        backStack.clear()
+                        backStack.add(HabitsRoute)
+                    }
+                }
+                OnboardingScreen(onComplete = leave, onExit = leave, replay = route.replay, modifier = Modifier.fillMaxSize())
             }
             entry<ArchivedHabitsRoute> {
                 val viewModel = koinViewModel<ArchivedHabitsViewModel>()
