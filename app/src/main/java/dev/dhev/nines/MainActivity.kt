@@ -2,8 +2,10 @@ package dev.dhev.nines
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,12 +39,14 @@ import dev.dhev.nines.ui.settings.AppearanceScreen
 import dev.dhev.nines.ui.settings.AppearanceViewModel
 import dev.dhev.nines.ui.settings.ArchivedHabitsScreen
 import dev.dhev.nines.ui.settings.ArchivedHabitsViewModel
+import dev.dhev.nines.ui.settings.DataBackupViewModel
 import dev.dhev.nines.ui.settings.SettingsScreen
 import dev.dhev.nines.ui.theme.NinesTheme
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import java.time.LocalDate
 
 class MainActivity : ComponentActivity() {
     companion object {
@@ -138,7 +142,19 @@ private fun NinesNavRoot(
                 )
             }
             entry<SettingsRoute> {
+                val backupViewModel = koinViewModel<DataBackupViewModel>()
+                val backupMessage by backupViewModel.message.collectAsStateWithLifecycle()
+                val exportLauncher = rememberLauncherForActivityResult(
+                    ActivityResultContracts.CreateDocument("application/json"),
+                ) { uri -> uri?.let(backupViewModel::exportTo) }
+                val importLauncher = rememberLauncherForActivityResult(
+                    ActivityResultContracts.OpenDocument(),
+                ) { uri -> uri?.let(backupViewModel::importFrom) }
                 SettingsScreen(
+                    onExportClick = { exportLauncher.launch("nines-${LocalDate.now()}.json") },
+                    onImportClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
+                    message = backupMessage,
+                    onMessageShown = backupViewModel::messageShown,
                     onBack = dropUnlessResumed { backStack.removeLastOrNull() },
                     onArchivedHabitsClick = { backStack.add(ArchivedHabitsRoute) },
                     onAppearanceClick = { backStack.add(AppearanceRoute) },

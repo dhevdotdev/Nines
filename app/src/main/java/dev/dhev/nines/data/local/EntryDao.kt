@@ -20,6 +20,9 @@ interface EntryDao {
     @Query("SELECT * FROM entries WHERE habitId = :habitId ORDER BY date ASC")
     fun observeEntries(habitId: Long): Flow<List<EntryEntity>>
 
+    @Query("SELECT * FROM entries WHERE habitId = :habitId ORDER BY date ASC")
+    suspend fun getEntries(habitId: Long): List<EntryEntity>
+
     @Query("SELECT * FROM entries WHERE habitId = :habitId AND date BETWEEN :from AND :to ORDER BY date ASC")
     suspend fun entriesBetween(
         habitId: Long,
