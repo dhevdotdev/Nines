@@ -22,10 +22,18 @@ class AppDriver(private val device: UiDevice) {
     fun addHabit(name: String) {
         find(By.desc("Add habit"), "The add button").click()
         find(By.clazz("android.widget.EditText"), "The add-habit sheet").text = name
+        find(By.clazz("android.widget.EditText").text(name), "The typed name")
         hideKeyboard()
-        // The confirm button sits at the end of the sheet's scrolling column, below the fold.
-        swipeUpUntil(By.text("Add habit")).click()
-        find(By.textContains(name), "The new habit")
+        // The confirm button sits at the end of the sheet's scrolling column, below the fold. A tap
+        // while the column is still moving is taken as part of the scroll, so tap until it closes.
+        val confirm = By.text("Add habit")
+        swipeUpUntil(confirm)
+        repeat(MAX_TAPS) {
+            device.waitForIdle()
+            device.findObject(confirm)?.click()
+            if (device.wait(Until.gone(By.desc("Drag handle")), SHEET_CLOSE_TIMEOUT)) return
+        }
+        error("The add-habit sheet never closed. On screen: ${onScreen()}")
     }
 
     fun back() {
@@ -65,7 +73,9 @@ class AppDriver(private val device: UiDevice) {
     private companion object {
         const val TIMEOUT = 10_000L
         const val ONBOARDING_TIMEOUT = 4_000L
+        const val SHEET_CLOSE_TIMEOUT = 3_000L
         const val MAX_SWIPES = 8
+        const val MAX_TAPS = 4
         const val SWIPE_STEPS = 20
     }
 }
