@@ -35,9 +35,9 @@ import dev.dhev.nines.ui.nav.ArchivedHabitsRoute
 import dev.dhev.nines.ui.nav.HabitDetailRoute
 import dev.dhev.nines.ui.nav.HabitsRoute
 import dev.dhev.nines.ui.nav.OnboardingRoute
+import dev.dhev.nines.ui.nav.ScreenTransitions
 import dev.dhev.nines.ui.nav.SettingsRoute
-import dev.dhev.nines.ui.nav.rememberLeavingCornersDecorator
-import dev.dhev.nines.ui.nav.rememberScreenTransitions
+import dev.dhev.nines.ui.nav.rememberPlainBackDecorator
 import dev.dhev.nines.ui.onboarding.OnboardingScreen
 import dev.dhev.nines.ui.settings.AppearanceScreen
 import dev.dhev.nines.ui.settings.AppearanceViewModel
@@ -113,19 +113,18 @@ private fun NinesNavRoot(
             }
         }
 
-    val transitions = rememberScreenTransitions()
     NavDisplay(
         backStack = backStack,
         modifier = Modifier.background(MaterialTheme.colorScheme.surface),
         onBack = { backStack.removeLastOrNull() },
-        transitionSpec = { transitions.forward() },
-        popTransitionSpec = { transitions.back() },
-        predictivePopTransitionSpec = { edge -> transitions.gestureBack(edge) },
+        transitionSpec = { ScreenTransitions.forward() },
+        popTransitionSpec = { ScreenTransitions.back() },
+        predictivePopTransitionSpec = { ScreenTransitions.back() },
         entryDecorators =
         listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator(),
-            rememberLeavingCornersDecorator(),
+            rememberPlainBackDecorator(canGoBack = { backStack.size > 1 }, onBack = { backStack.removeLastOrNull() }),
         ),
         entryProvider =
         entryProvider {
