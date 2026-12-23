@@ -32,9 +32,17 @@
         <activity
             android:name=".widget.QuickLogActivity"
             android:exported="false"
+            android:autoRemoveFromRecents="true"
             android:excludeFromRecents="true"
             android:taskAffinity=""
             android:theme="@style/Theme.Nines.Transparent" />
+
+        <!-- Glance routes list-row taps through this activity but leaves it in recents as a blank card. -->
+        <activity
+            android:name="androidx.glance.appwidget.action.InvisibleActionTrampolineActivity"
+            android:autoRemoveFromRecents="true"
+            android:excludeFromRecents="true"
+            tools:node="merge" />
 
         <receiver
             android:name=".widget.TodayWidgetReceiver"
