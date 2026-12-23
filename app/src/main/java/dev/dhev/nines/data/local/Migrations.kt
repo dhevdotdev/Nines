@@ -28,5 +28,15 @@ private val migration3To4 = object : Migration(3, 4) {
     }
 }
 
+private val migration4To5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `changes` (`id` TEXT NOT NULL, `handledAt` INTEGER NOT NULL, `skipReason` TEXT, " +
+                "`detail` TEXT, `found` TEXT, `action` TEXT, `habitName` TEXT, `date` INTEGER, `state` TEXT, " +
+                "`numericValue` REAL, `unit` TEXT, `editedFields` TEXT, `inFile` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        )
+    }
+}
+
 /** Every schema upgrade since version 1, in order. The exported schemas in app/schemas are the source of truth. */
-val ninesMigrations: Array<Migration> = arrayOf(migration1To2, migration2To3, migration3To4)
+val ninesMigrations: Array<Migration> = arrayOf(migration1To2, migration2To3, migration3To4, migration4To5)

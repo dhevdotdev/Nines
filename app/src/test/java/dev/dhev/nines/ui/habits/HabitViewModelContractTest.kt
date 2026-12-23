@@ -4,6 +4,7 @@ import dev.dhev.nines.FakeEntryDao
 import dev.dhev.nines.FakeHabitDao
 import dev.dhev.nines.FakeReminderDao
 import dev.dhev.nines.FakeScheduleDao
+import dev.dhev.nines.NoTransactions
 import dev.dhev.nines.TestClock
 import dev.dhev.nines.data.DemoData
 import dev.dhev.nines.data.HabitRepository
@@ -336,7 +337,7 @@ class HabitViewModelContractTest {
                     ),
                 ),
             )
-        val repository = HabitRepository(FakeHabitDao(habits), FakeScheduleDao(schedules), FakeEntryDao(entries), clock)
+        val repository = HabitRepository(FakeHabitDao(habits), FakeScheduleDao(schedules), FakeEntryDao(entries), NoTransactions, clock)
         val reminders = HabitReminders(ReminderRepository(FakeReminderDao()), repository, RecordingAlarms(), RecordingNotifications())
     }
 

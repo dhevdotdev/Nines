@@ -1,5 +1,6 @@
 package dev.dhev.nines.ui.habits
 
+import dev.dhev.nines.data.HabitEdit
 import dev.dhev.nines.data.local.entity.EntryState
 import dev.dhev.nines.data.local.entity.HabitType
 import dev.dhev.nines.data.local.entity.TargetKind
@@ -96,15 +97,7 @@ sealed interface HabitsAction {
 
     data class UpdateHabit(
         val habitId: Long,
-        val name: String,
-        val color: Int,
-        val iconKey: String,
-        val backgroundStyleKey: String? = null,
-        val targetNumerator: Int = 1,
-        val targetDenominator: Int = 1,
-        val targetValue: Double? = null,
-        val targetKind: TargetKind? = null,
-        val unit: String? = null,
+        val edit: HabitEdit,
         val reminderTime: LocalTime? = null,
     ) : HabitsAction
 

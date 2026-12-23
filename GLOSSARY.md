@@ -52,6 +52,12 @@ Temporarily deferring a Reminder without changing the Habit’s Entry. In contra
 A file the user picked that one phone keeps up to date with every Habit. Only Nines writes it.
 _Avoid_: Backup, export — an export is a one-time file made by hand.
 
+**Changes file**:
+A file the user picked that a script or another app writes to log or edit Habits. Nines only reads it, and reports the results in the Habits file.
+
+**Change**:
+One request in the Changes file. Nines applies or skips it once, and remembers its id. A skipped Change is unrelated to a `SKIPPED` Entry.
+
 **App color source**:
 The user-facing origin of Nines’ root appearance: Wallpaper, a named Nines or theme-inspired palette, or Custom. It determines the app-wide Material color scheme, not a Habit’s identity color.
 

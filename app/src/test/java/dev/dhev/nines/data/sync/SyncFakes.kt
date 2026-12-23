@@ -19,8 +19,8 @@ internal class FakeDocuments : Documents {
     /** Runs just before the next write lands. */
     var beforeWrite: (suspend () -> Unit)? = null
 
-    override suspend fun keepAccess(document: String) {
-        if (readOnly) throw FileNotFoundException("read only")
+    override suspend fun keepAccess(document: String, access: DocumentAccess) {
+        if (readOnly && access == DocumentAccess.READ_AND_WRITE) throw FileNotFoundException("read only")
         held += document
     }
 

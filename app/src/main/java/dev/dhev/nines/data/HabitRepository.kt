@@ -3,6 +3,7 @@ package dev.dhev.nines.data
 import dev.dhev.nines.data.local.EntryDao
 import dev.dhev.nines.data.local.HabitDao
 import dev.dhev.nines.data.local.ScheduleVersionDao
+import dev.dhev.nines.data.local.Transactions
 import dev.dhev.nines.data.local.entity.EntryEntity
 import dev.dhev.nines.data.local.entity.EntryState
 import dev.dhev.nines.data.local.entity.HabitEntity
@@ -32,11 +33,13 @@ import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.OffsetDateTime
+import java.util.UUID
 
 class HabitRepository(
     private val habitDao: HabitDao,
     private val scheduleVersionDao: ScheduleVersionDao,
     private val entryDao: EntryDao,
+    private val transactions: Transactions,
     private val clock: Clock = Clock.systemDefaultZone(),
 ) {
     data class HabitTimelineSnapshot(
@@ -129,10 +132,12 @@ class HabitRepository(
         unit: String? = null,
         targetValue: Double? = null,
         targetKind: TargetKind? = null,
-    ): Long {
+        uuid: String = UUID.randomUUID().toString(),
+    ): Long = transactions.run {
         val position = habitDao.nextPosition()
         val habitId = habitDao.insert(
             HabitEntity(
+                uuid = uuid,
                 name = name,
                 type = type,
                 unit = unit,
@@ -153,15 +158,15 @@ class HabitRepository(
                 targetKind = targetKind,
             ),
         )
-        return habitId
+        habitId
     }
 
     /** Toggles a boolean habit's completion for [date]: adds it if missing, clears it if already completed. */
-    suspend fun toggleCompletion(habitId: Long, date: LocalDate) {
+    suspend fun toggleCompletion(habitId: Long, date: LocalDate) = transactions.run {
         val existing = entryDao.entryOn(habitId, date)
         if (existing?.state == EntryState.COMPLETED) {
             entryDao.delete(existing)
-            return
+            return@run
         }
         val now = clock.instant()
         entryDao.upsert(
@@ -184,12 +189,12 @@ class HabitRepository(
      * the moment it's logged at all, and further increments push it back to IN_PROGRESS if
      * they exceed target).
      */
-    suspend fun incrementNumericEntry(habitId: Long, date: LocalDate, delta: Double) {
+    suspend fun incrementNumericEntry(habitId: Long, date: LocalDate, delta: Double) = transactions.run {
         setNumericEntry(habitId, date, (entryDao.entryOn(habitId, date)?.numericValue ?: 0.0) + delta)
     }
 
     /** Sets a numeric habit's value for [date] outright, for manual entry rather than +/- taps. */
-    suspend fun setNumericEntry(habitId: Long, date: LocalDate, value: Double) {
+    suspend fun setNumericEntry(habitId: Long, date: LocalDate, value: Double) = transactions.run {
         val existing = entryDao.entryOn(habitId, date)
         val now = clock.instant()
         val newValue = value.coerceAtLeast(0.0)
@@ -214,20 +219,20 @@ class HabitRepository(
     }
 
     /** Removes the numeric Entry for [date], restoring the domain's absent-entry state. */
-    suspend fun clearNumericEntry(habitId: Long, date: LocalDate) {
+    suspend fun clearNumericEntry(habitId: Long, date: LocalDate) = transactions.run {
         entryDao.entryOn(habitId, date)?.let { entryDao.delete(it) }
     }
 
     /** Soft-delete: hides the habit from [observeActiveHabits] without touching its history. */
-    suspend fun archiveHabit(habitId: Long) {
-        val habit = habitDao.getById(habitId) ?: return
+    suspend fun archiveHabit(habitId: Long) = transactions.run {
+        val habit = habitDao.getById(habitId) ?: return@run
         habitDao.update(habit.copy(archivedAt = clock.instant()))
     }
 
     /** Undoes [archiveHabit]. Appended to the end of the active list (via [HabitDao.nextPosition])
      * rather than restored to its old position, which may now belong to a different habit. */
-    suspend fun restoreHabit(habitId: Long) {
-        val habit = habitDao.getById(habitId) ?: return
+    suspend fun restoreHabit(habitId: Long) = transactions.run {
+        val habit = habitDao.getById(habitId) ?: return@run
         habitDao.update(habit.copy(archivedAt = null, position = habitDao.nextPosition()))
     }
 
@@ -236,7 +241,7 @@ class HabitRepository(
 
     /** Renumbers every habit's position to match [orderedIds] - a full renumber rather than
      * shifting a range is simpler to reason about and cheap at the scale a habit list ever is. */
-    suspend fun reorderHabits(orderedIds: List<Long>) {
+    suspend fun reorderHabits(orderedIds: List<Long>) = transactions.run {
         orderedIds.forEachIndexed { index, habitId -> habitDao.updatePosition(habitId, index) }
     }
 
@@ -248,51 +253,36 @@ class HabitRepository(
      * (boolean vs numeric) history already carries, and changing it after entries exist would
      * make that history ambiguous.
      */
-    suspend fun updateHabit(
-        habitId: Long,
-        name: String,
-        color: Int,
-        iconKey: String,
-        backgroundStyleKey: String?,
-        unit: String?,
-        targetNumerator: Int,
-        targetDenominator: Int,
-        targetValue: Double?,
-        targetKind: TargetKind?,
-    ) {
-        val habit = habitDao.getById(habitId) ?: return
+    suspend fun updateHabit(habitId: Long, edit: (HabitDetails) -> HabitDetails) = transactions.run {
+        val habit = habitDao.getById(habitId) ?: return@run
+        val today = LocalDate.now(clock)
+        val schedule = scheduleVersionDao.versionEffectiveOn(habitId, today)
+        val now = habit.detailsWith(schedule)
+        val edited = edit(now)
         habitDao.update(
             habit.copy(
-                name = name,
-                color = color,
-                iconKey = iconKey,
-                backgroundStyleKey = backgroundStyleKey,
-                unit = unit,
+                name = edited.name,
+                color = edited.color,
+                iconKey = edited.iconKey,
+                backgroundStyleKey = edited.backgroundStyleKey,
+                unit = edited.unit,
             ),
         )
-
-        val today = LocalDate.now(clock)
-        val current = scheduleVersionDao.versionEffectiveOn(habitId, today)
-        val scheduleChanged = current == null ||
-            current.targetNumerator != targetNumerator ||
-            current.targetDenominator != targetDenominator ||
-            current.targetValue != targetValue ||
-            current.targetKind != targetKind
-        if (scheduleChanged) {
+        if (schedule == null || edited.frequency != now.frequency || edited.target != now.target) {
             scheduleVersionDao.insert(
                 ScheduleVersionEntity(
                     habitId = habitId,
                     effectiveFromDate = today,
-                    targetNumerator = targetNumerator,
-                    targetDenominator = targetDenominator,
-                    targetValue = targetValue,
-                    targetKind = targetKind,
+                    targetNumerator = edited.frequency.numerator,
+                    targetDenominator = edited.frequency.denominator,
+                    targetValue = edited.target.value,
+                    targetKind = edited.target.kind,
                 ),
             )
         }
     }
 
-    suspend fun setSkipped(habitId: Long, date: LocalDate) {
+    suspend fun setSkipped(habitId: Long, date: LocalDate) = transactions.run {
         val existing = entryDao.entryOn(habitId, date)
         val now = clock.instant()
         entryDao.upsert(
@@ -334,3 +324,13 @@ class HabitRepository(
 
     private fun currentTzOffsetMinutes(): Int = OffsetDateTime.now(clock).offset.totalSeconds / 60
 }
+
+private fun HabitEntity.detailsWith(schedule: ScheduleVersionEntity?) = HabitDetails(
+    name = name,
+    color = color,
+    iconKey = iconKey,
+    backgroundStyleKey = backgroundStyleKey,
+    unit = unit,
+    frequency = HabitDetails.Frequency(schedule?.targetNumerator ?: 1, schedule?.targetDenominator ?: 1),
+    target = HabitDetails.Target(schedule?.targetValue, schedule?.targetKind),
+)

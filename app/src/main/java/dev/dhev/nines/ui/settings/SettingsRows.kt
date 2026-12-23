@@ -112,13 +112,22 @@ internal fun SettingsInfoRow(
     label: String,
     supportingText: String,
     shapes: ListItemShapes,
+    isProblem: Boolean = false,
 ) {
     SegmentedListItem(
         shapes = shapes,
         colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceBright),
-        leadingContent = { SettingsBadge(icon) },
+        leadingContent = { SettingsBadge(icon, isProblem) },
         supportingContent = { Text(supportingText) },
     ) {
         Text(label)
     }
 }
+
+/** Rows whose corners depend on how many there are. */
+@Composable
+internal fun SegmentedRows(rows: List<@Composable (ListItemShapes) -> Unit>) = rows.forEachIndexed { index, row -> row(segmentedShapes(index, rows.size)) }
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun segmentedShapes(index: Int, count: Int): ListItemShapes = ListItemDefaults.segmentedShapes(index = index, count = count)

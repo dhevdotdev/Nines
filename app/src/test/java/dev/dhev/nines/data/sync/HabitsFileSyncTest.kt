@@ -3,6 +3,7 @@ package dev.dhev.nines.data.sync
 import android.app.Application
 import android.database.DatabaseUtils
 import android.database.sqlite.SQLiteDatabase
+import dev.dhev.nines.data.HabitDetails
 import dev.dhev.nines.data.backup.BackupCodec
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
@@ -376,7 +377,7 @@ class HabitsFileSyncTest {
     fun `picking an empty file needs no question`() = runBlocking {
         documents.files[FILE] = ""
 
-        assertEquals(PickedFile.Ready, phone.sync.inspect(FILE))
+        assertEquals(PickedFile.Ready(), phone.sync.inspect(FILE))
     }
 
     @Test
@@ -384,7 +385,7 @@ class HabitsFileSyncTest {
         startWith("Read")
         phone.addHabit("Run")
 
-        assertEquals(PickedFile.Ready, phone.sync.inspect(FILE))
+        assertEquals(PickedFile.Ready(), phone.sync.inspect(FILE))
     }
 
     @Test
@@ -403,7 +404,7 @@ class HabitsFileSyncTest {
         val habit = phone.db.habitDao().getAll().single().id
         phone.habits.setNumericEntry(habit, today, 5.0)
         other.backup.import(phone.backup.export())
-        assertEquals(PickedFile.Ready, other.sync.inspect(FILE))
+        assertEquals(PickedFile.Ready(), other.sync.inspect(FILE))
         clock.advance(Duration.ofMinutes(1))
         phone.habits.setNumericEntry(habit, today, 9.0)
         phone.sync.save()
@@ -429,7 +430,7 @@ class HabitsFileSyncTest {
         assertTrue(asksAfter { phone.db.habitDao().update(habit.copy(name = "Read books")) })
         assertTrue(asksAfter { phone.db.habitDao().update(habit.copy(color = 2)) })
         assertTrue(asksAfter { phone.habits.archiveHabit(habit.id) })
-        assertTrue(asksAfter { phone.habits.updateHabit(habit.id, "Read", 1, "book", null, null, 3, 7, null, null) })
+        assertTrue(asksAfter { phone.habits.updateHabit(habit.id) { it.copy(frequency = HabitDetails.Frequency(3, 7)) } })
     }
 
     @Test
@@ -478,11 +479,11 @@ class HabitsFileSyncTest {
         phone.habits.setNumericEntry(habit, today, 5.0)
         other.backup.import(phone.backup.export())
         val copy = other.db.habitDao().getAll().single().id
-        other.habits.updateHabit(copy, "Books", 2, "book", null, null, 3, 7, null, null)
+        other.habits.updateHabit(copy) { it.copy(name = "Books", color = 2, frequency = HabitDetails.Frequency(3, 7)) }
         clock.advance(Duration.ofMinutes(1))
         phone.habits.setNumericEntry(habit, today, 25.0)
         phone.habits.setNumericEntry(habit, yesterday, 1.0)
-        phone.habits.updateHabit(habit, "Read more", 1, "star", null, "pages", 5, 7, null, null)
+        phone.habits.updateHabit(habit) { it.copy(name = "Read more", iconKey = "star", unit = "pages", frequency = HabitDetails.Frequency(5, 7)) }
         phone.habits.archiveHabit(habit)
         phone.sync.save()
         clock.advance(Duration.ofMinutes(1))
@@ -494,7 +495,7 @@ class HabitsFileSyncTest {
         val restored = saved().habits.single()
         assertEquals(expected.copy(entries = emptyList()), restored.copy(entries = emptyList()))
         assertEquals(listOf(yesterday to 2.0, today to 25.0), restored.entries.map { it.date to it.numericValue })
-        assertEquals(PickedFile.Ready, other.sync.inspect(FILE))
+        assertEquals(PickedFile.Ready(), other.sync.inspect(FILE))
     }
 
     private companion object {

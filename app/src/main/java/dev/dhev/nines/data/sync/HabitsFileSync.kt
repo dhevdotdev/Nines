@@ -1,6 +1,5 @@
 package dev.dhev.nines.data.sync
 
-import dev.dhev.nines.data.backup.BackupHabit
 import dev.dhev.nines.data.backup.BackupRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -26,7 +25,7 @@ enum class SaveResult { SAVED, UNCHANGED, NOT_SAVED }
 /** What a file the user picked turned out to be. */
 sealed interface PickedFile {
     /** Saving here loses nothing. */
-    data object Ready : PickedFile
+    data class Ready(val changes: ChangesReport? = null) : PickedFile
 
     /** The file holds something this phone doesn't, or has different details, so the user decides. */
     data class HasHabits(val file: HabitsFile, val phoneHasHabits: Boolean) : PickedFile
@@ -46,6 +45,7 @@ class HabitsFileSync(
     private val store: HabitsFileStore,
     private val documents: Documents,
     private val background: BackgroundSaves,
+    private val reports: ChangeReports,
     private val clock: Clock,
 ) {
     private val mutex = Mutex()
@@ -57,7 +57,7 @@ class HabitsFileSync(
             return@withContext PickedFile.Refused(PickedFile.Reason.CANNOT_OPEN)
         }
         when (contents) {
-            HabitsFileContents.Empty -> PickedFile.Ready
+            HabitsFileContents.Empty -> PickedFile.Ready()
 
             HabitsFileContents.Export -> PickedFile.Refused(PickedFile.Reason.EXPORT)
 
@@ -70,7 +70,7 @@ class HabitsFileSync(
                 if (contents.file.habits.holdMoreThan(phone)) {
                     PickedFile.HasHabits(contents.file, phoneHasHabits = phone.isNotEmpty())
                 } else {
-                    PickedFile.Ready
+                    PickedFile.Ready(contents.file.changes)
                 }
             }
         }
@@ -79,18 +79,19 @@ class HabitsFileSync(
     /** Brings [file] into this phone, then starts saving to it. */
     suspend fun restoreAndStart(document: String, file: HabitsFile): SaveResult {
         backup.restore(file.habits)
-        return start(document)
+        return start(document, file.changes)
     }
 
-    /** Starts saving to [document], replacing what it holds. */
-    suspend fun start(document: String): SaveResult = alone {
+    /** Starts saving to [document], replacing what it holds. Changes in [handled] won't apply here again. */
+    suspend fun start(document: String, handled: ChangesReport? = null): SaveResult = alone {
         try {
-            documents.keepAccess(document)
+            documents.keepAccess(document, DocumentAccess.READ_AND_WRITE)
         } catch (_: IOException) {
             return@alone SaveResult.NOT_SAVED
         }
         val previous = store.current()?.document
         if (previous != null && previous != document) documents.releaseAccess(previous)
+        handled?.let { reports.restore(it) }
         store.set(HabitsFileLink(document = document, writer = UUID.randomUUID().toString(), since = Instant.ofEpochMilli(clock.millis())))
         background.start()
         saveLocked()
@@ -125,8 +126,10 @@ class HabitsFileSync(
     }
 
     private suspend fun checkAndSave(link: HabitsFileLink): SaveResult {
-        val habits = backup.export().habits
-        val lastSave = link.lastSave ?: return replace(link, habits)
+        // The report comes first. If a change applies in between, readers see its result before they are told of it.
+        val changes = reports.report()
+        val phone = HabitsFile(link.writer, clock.instant(), backup.export().habits, changes)
+        val lastSave = link.lastSave ?: return replace(link, phone)
         val found = link.compareWith(documents.read(link.document, HabitsFileCodec.MAX_BYTES), lastSave)
         val readable = link.copy(unreadableSince = null)
         return when (found) {
@@ -136,14 +139,14 @@ class HabitsFileSync(
 
             FoundFile.Unreadable -> {
                 val now = clock.instant()
-                if (link.isDamaged(now)) replace(link, habits, edited = true) else note(link, link.unreadableAt(now), SaveResult.NOT_SAVED)
+                if (link.isDamaged(now)) replace(link, phone, edited = true) else note(link, link.unreadableAt(now), SaveResult.NOT_SAVED)
             }
 
             is FoundFile.Ours -> when {
-                found.habits.isNotEmpty() && habits.none { it.uuid in found.habits } -> note(link, readable.copy(problem = HabitsFileProblem.HABITS_GONE), SaveResult.NOT_SAVED)
-                found.edited -> replace(link, habits, edited = true)
-                digestOf(clock.encode(HabitsFile(link.writer, lastSave.at, habits))) == lastSave.digest -> note(link, readable.copy(problem = null), SaveResult.UNCHANGED)
-                else -> replace(link, habits)
+                found.habits.isNotEmpty() && phone.habits.none { it.uuid in found.habits } -> note(link, readable.copy(problem = HabitsFileProblem.HABITS_GONE), SaveResult.NOT_SAVED)
+                found.edited -> replace(link, phone, edited = true)
+                digestOf(clock.encode(phone.copy(savedAt = lastSave.at))) == lastSave.digest -> note(link, readable.copy(problem = null), SaveResult.UNCHANGED)
+                else -> replace(link, phone)
             }
         }
     }
@@ -154,14 +157,14 @@ class HabitsFileSync(
     }
 
     /**
-     * Writes nothing that a power cut could still take from the phone. [habits] were read before the
+     * Writes nothing that a power cut could still take from the phone. [phone] was read before the
      * database reaches the disk, so the file is never ahead of it. Finishes once begun, so the file
      * and the record of it agree.
      */
-    private suspend fun replace(link: HabitsFileLink, habits: List<BackupHabit>, edited: Boolean = false): SaveResult = withContext(NonCancellable) {
+    private suspend fun replace(link: HabitsFileLink, phone: HabitsFile, edited: Boolean = false): SaveResult = withContext(NonCancellable) {
         if (!backup.reachDisk()) return@withContext SaveResult.NOT_SAVED
         val savedAt = Instant.ofEpochMilli(clock.millis())
-        val text = clock.encode(HabitsFile(link.writer, savedAt, habits))
+        val text = clock.encode(phone.copy(savedAt = savedAt))
         documents.write(link.document, text)
         val label = documents.label(link.document)
         store.set(

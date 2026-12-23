@@ -31,6 +31,7 @@ data class HabitsFile(
     val writer: String,
     val savedAt: Instant,
     val habits: List<BackupHabit>,
+    val changes: ChangesReport? = null,
 )
 
 sealed interface HabitsFileContents {
@@ -66,6 +67,7 @@ object HabitsFileCodec {
         .put("timeZone", zone.id)
         .put("scoresFor", today.toString())
         .put("habits", JSONArray(file.habits.map { encodeHabit(it, today, zone) }))
+        .apply { file.changes?.let { put("changes", encodeReport(it)) } }
         .toString(INDENT)
 
     fun decode(text: String): HabitsFileContents {
@@ -93,6 +95,7 @@ object HabitsFileCodec {
             writer = root.getString("writer"),
             savedAt = Instant.parse(root.getString("savedAt")),
             habits = List(habits.length()) { BackupCodec.decodeHabit(habits.getJSONObject(it)) },
+            changes = root.optJSONObject("changes")?.let(::decodeReport),
         )
     }
 

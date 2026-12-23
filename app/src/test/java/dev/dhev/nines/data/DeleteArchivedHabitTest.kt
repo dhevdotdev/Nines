@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import dev.dhev.nines.data.local.NinesDatabase
+import dev.dhev.nines.data.local.RoomTransactions
 import dev.dhev.nines.data.local.entity.HabitType
 import dev.dhev.nines.data.local.entity.ReminderEntity
 import kotlinx.coroutines.runBlocking
@@ -28,7 +29,7 @@ class DeleteArchivedHabitTest {
     fun setUp() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         db = Room.inMemoryDatabaseBuilder(context, NinesDatabase::class.java).allowMainThreadQueries().build()
-        habits = HabitRepository(db.habitDao(), db.scheduleVersionDao(), db.entryDao())
+        habits = HabitRepository(db.habitDao(), db.scheduleVersionDao(), db.entryDao(), RoomTransactions(db))
     }
 
     @After

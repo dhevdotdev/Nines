@@ -6,6 +6,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import dev.dhev.nines.data.HabitRepository
 import dev.dhev.nines.data.local.NinesDatabase
+import dev.dhev.nines.data.local.RoomTransactions
 import dev.dhev.nines.data.local.entity.HabitType
 import dev.dhev.nines.data.local.entity.TargetKind
 import kotlinx.coroutines.runBlocking
@@ -32,7 +33,7 @@ class BackupRepositoryTest {
     private lateinit var target: Fixture
 
     private class Fixture(val db: NinesDatabase, clock: Clock) {
-        val habits = HabitRepository(db.habitDao(), db.scheduleVersionDao(), db.entryDao(), clock)
+        val habits = HabitRepository(db.habitDao(), db.scheduleVersionDao(), db.entryDao(), RoomTransactions(db), clock)
         val backup = BackupRepository(db, db.habitDao(), db.scheduleVersionDao(), db.entryDao(), clock)
     }
 

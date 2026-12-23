@@ -84,6 +84,16 @@ class HabitReminders(
         configuration.get(habitId)?.let { alarms.schedule(habitId, it.localTime) }
     }
 
+    /** Settles an open reminder when a change made outside the app leaves its day needing none. */
+    suspend fun onEdited(habitId: Long) {
+        val reminder = configuration.get(habitId)
+        val date = reminder?.activeDate ?: return
+        if (habits.isReminderResolved(habitId, date)) {
+            settle(habitId, reminder.localTime)
+            notifications.cancel(habitId)
+        }
+    }
+
     /** Re-arms the alarm of every configured reminder whose Habit is still active. */
     suspend fun rescheduleAll() {
         configuration.all().forEach { reminder ->

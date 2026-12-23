@@ -26,7 +26,7 @@ import dev.dhev.nines.data.AppearancePreferences
 import dev.dhev.nines.data.AppearancePreferencesStore
 import dev.dhev.nines.data.OnboardingCompletionStore
 import dev.dhev.nines.data.ReminderPreferencesStore
-import dev.dhev.nines.data.sync.HabitsFileSync
+import dev.dhev.nines.data.sync.ChangesFileSync
 import dev.dhev.nines.ui.habits.FullScreenLoadingIndicator
 import dev.dhev.nines.ui.habits.HabitDetailScreen
 import dev.dhev.nines.ui.habits.HabitDetailViewModel
@@ -34,6 +34,7 @@ import dev.dhev.nines.ui.habits.HabitsScreen
 import dev.dhev.nines.ui.habits.HabitsViewModel
 import dev.dhev.nines.ui.nav.AppearanceRoute
 import dev.dhev.nines.ui.nav.ArchivedHabitsRoute
+import dev.dhev.nines.ui.nav.ChangesRoute
 import dev.dhev.nines.ui.nav.HabitDetailRoute
 import dev.dhev.nines.ui.nav.HabitsRoute
 import dev.dhev.nines.ui.nav.OnboardingRoute
@@ -46,6 +47,9 @@ import dev.dhev.nines.ui.settings.AppearanceScreen
 import dev.dhev.nines.ui.settings.AppearanceViewModel
 import dev.dhev.nines.ui.settings.ArchivedHabitsScreen
 import dev.dhev.nines.ui.settings.ArchivedHabitsViewModel
+import dev.dhev.nines.ui.settings.ChangesAction
+import dev.dhev.nines.ui.settings.ChangesScreen
+import dev.dhev.nines.ui.settings.ChangesViewModel
 import dev.dhev.nines.ui.settings.DataBackupViewModel
 import dev.dhev.nines.ui.settings.SettingsScreen
 import dev.dhev.nines.ui.settings.SyncAction
@@ -65,11 +69,11 @@ class MainActivity : ComponentActivity() {
         const val OPEN_VALUE_EDITOR = "dev.dhev.nines.OPEN_VALUE_EDITOR"
     }
 
-    private val habitsFile: HabitsFileSync by inject()
+    private val sync: ChangesFileSync by inject()
 
     override fun onStart() {
         super.onStart()
-        lifecycleScope.launch { habitsFile.save() }
+        lifecycleScope.launch { sync.sync() }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -184,6 +188,11 @@ private fun NinesNavRoot(
             entry<SyncRoute> {
                 val viewModel = koinViewModel<SyncViewModel>()
                 val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                val changesViewModel = koinViewModel<ChangesViewModel>()
+                val changes by changesViewModel.uiState.collectAsStateWithLifecycle()
+                val changesLauncher = rememberLauncherForActivityResult(
+                    ActivityResultContracts.OpenDocument(),
+                ) { uri -> uri?.let { changesViewModel.onAction(ChangesAction.FilePicked(it.toString())) } }
                 val createLauncher = rememberLauncherForActivityResult(
                     ActivityResultContracts.CreateDocument("application/json"),
                 ) { uri -> uri?.let { viewModel.onAction(SyncAction.FileCreated(it.toString())) } }
@@ -192,9 +201,22 @@ private fun NinesNavRoot(
                 ) { uri -> uri?.let { viewModel.onAction(SyncAction.FilePicked(it.toString())) } }
                 SyncScreen(
                     uiState = uiState,
+                    changes = changes,
                     onAction = viewModel::onAction,
+                    onChangesAction = changesViewModel::onAction,
+                    onPickChangesFile = { changesLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
+                    onShowChanges = { backStack.add(ChangesRoute) },
                     onCreateFile = { createLauncher.launch("nines-habits.json") },
                     onPickFile = { openLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
+                    onBack = dropUnlessResumed { backStack.removeLastOrNull() },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+            entry<ChangesRoute> {
+                val viewModel = koinViewModel<ChangesViewModel>()
+                val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                ChangesScreen(
+                    uiState = uiState,
                     onBack = dropUnlessResumed { backStack.removeLastOrNull() },
                     modifier = Modifier.fillMaxSize(),
                 )

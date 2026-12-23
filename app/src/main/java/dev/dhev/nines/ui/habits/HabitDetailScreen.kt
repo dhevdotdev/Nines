@@ -303,19 +303,7 @@ fun HabitDetailScreen(
             ),
             onConfirm = { action ->
                 if (action is HabitsAction.UpdateHabit) {
-                    onAction(
-                        HabitDetailAction.Update(
-                            name = action.name,
-                            color = action.color,
-                            iconKey = action.iconKey,
-                            backgroundStyleKey = action.backgroundStyleKey,
-                            targetNumerator = action.targetNumerator,
-                            targetDenominator = action.targetDenominator,
-                            targetValue = action.targetValue,
-                            targetKind = action.targetKind,
-                            unit = action.unit,
-                        ),
-                    )
+                    onAction(HabitDetailAction.Update(action.edit))
                 }
                 showEditSheet = false
             },

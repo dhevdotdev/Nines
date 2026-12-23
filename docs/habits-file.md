@@ -2,7 +2,7 @@
 
 With sync on, Nines keeps one JSON file up to date with every Habit. You choose where it lives in Settings, under Sync. Read it from any script or app.
 
-**Don't edit it.** Nines replaces the whole file each time it saves, so an edit is lost.
+**Don't edit it.** Nines replaces the whole file each time it saves, so an edit is lost. To log or edit Habits from outside, use a [changes file](changes-file.md).
 
 ## When it changes
 
@@ -72,6 +72,7 @@ The app that stores the file uploads it, so a copy elsewhere can be older. Check
 | `timeZone` | The phone's time zone. Use it to work out which day it is for the phone, because `scoresFor` is only the day of the last save. |
 | `scoresFor` | The date every `score` and `streak` was worked out for. |
 | `habits` | Every Habit, archived ones included, in list order. |
+| `changes` | What became of the changes in a [changes file](changes-file.md#results). Only there once Nines has read one. |
 
 New fields can appear without a new version, so ignore the ones you don't know.
 

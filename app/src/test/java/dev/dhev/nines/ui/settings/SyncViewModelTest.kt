@@ -45,7 +45,7 @@ class SyncViewModelTest {
         Dispatchers.setMain(Dispatchers.Unconfined)
         phone = Phone(folder.newFolder(), documents, clock)
         other = Phone(folder.newFolder(), documents, clock)
-        viewModel = SyncViewModel(phone.sync, phone.store, clock)
+        viewModel = SyncViewModel(phone.sync, phone.store, phone.changes, clock)
     }
 
     @After
