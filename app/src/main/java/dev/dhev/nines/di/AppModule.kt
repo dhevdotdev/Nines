@@ -5,6 +5,7 @@ import dev.dhev.nines.data.AppearancePreferencesStore
 import dev.dhev.nines.data.DemoData
 import dev.dhev.nines.data.HabitRepository
 import dev.dhev.nines.data.OnboardingCompletionStore
+import dev.dhev.nines.data.PhoneClock
 import dev.dhev.nines.data.ReminderPreferencesStore
 import dev.dhev.nines.data.ReminderRepository
 import dev.dhev.nines.data.appearancePreferencesStore
@@ -53,7 +54,7 @@ val appModule =
         single { get<NinesDatabase>().scheduleVersionDao() }
         single { get<NinesDatabase>().entryDao() }
         single { get<NinesDatabase>().reminderDao() }
-        single<Clock> { Clock.systemDefaultZone() }
+        single<Clock> { PhoneClock }
         single { HabitRepository(get(), get(), get(), get()) }
         single { ReminderRepository(get()) }
         single { BackupRepository(get(), get(), get(), get(), get()) }
