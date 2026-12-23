@@ -19,6 +19,7 @@ The app that stores the file uploads it, so a copy elsewhere can be older. Check
   "about": "Nines replaces this file each time it saves, so changes made here are lost.",
   "writer": "3f0d5c1e-8a52-4c0e-9d57-2b8f6f0f6a11",
   "savedAt": "2026-03-14T18:30:05.120Z",
+  "timeZone": "Europe/Lisbon",
   "scoresFor": "2026-03-14",
   "habits": [
     {
@@ -68,6 +69,7 @@ The app that stores the file uploads it, so a copy elsewhere can be older. Check
 | `about` | A note for people who open the file. |
 | `writer` | The phone that saves the file. It changes each time a phone starts using it. |
 | `savedAt` | When Nines saved the file, in UTC. |
+| `timeZone` | The phone's time zone. Use it to work out which day it is for the phone, because `scoresFor` is only the day of the last save. |
 | `scoresFor` | The date every `score` and `streak` was worked out for. |
 | `habits` | Every Habit, archived ones included, in list order. |
 

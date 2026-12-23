@@ -15,6 +15,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.ZoneOffset
 
 @RunWith(RobolectricTestRunner::class)
@@ -58,6 +59,13 @@ class HabitsFileCodecTest {
         assertEquals("DAYS", written.getString("streakUnit"))
         assertTrue(written.getDouble("score") in 0.0..1.0)
         assertTrue(written.getDouble("score") > 0.0)
+    }
+
+    @Test
+    fun `the file names the phone's time zone`() {
+        val text = HabitsFileCodec.encode(HabitsFile("phone", created, emptyList()), today, ZoneId.of("Asia/Tokyo"))
+
+        assertEquals("Asia/Tokyo", JSONObject(text).getString("timeZone"))
     }
 
     @Test

@@ -60,6 +60,7 @@ object HabitsFileCodec {
         .put("about", ABOUT)
         .put("writer", file.writer)
         .put("savedAt", file.savedAt.toString())
+        .put("timeZone", zone.id)
         .put("scoresFor", today.toString())
         .put("habits", JSONArray(file.habits.map { encodeHabit(it, today, zone) }))
         .toString(INDENT)
