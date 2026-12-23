@@ -80,6 +80,15 @@ room {
     schemaDirectory("$projectDir/schemas")
 }
 
+androidComponents {
+    // The profile must name classes as the source does. The baseline profile plugin turns shrinking
+    // off for this build type through the older flag, which `optimization { enable }` overrides.
+    beforeVariants(selector().withBuildType("nonMinifiedRelease")) {
+        it.isMinifyEnabled = false
+        it.shrinkResources = false
+    }
+}
+
 baselineProfile {
     // Baseline profiles help debug builds too (fewer, but real) - no reason to limit generation
     // to release only when the jank that prompted this was observed on a debug build.

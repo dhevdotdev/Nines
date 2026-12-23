@@ -40,6 +40,11 @@ jobs:
           target: google_apis
           disable-animations: true
           script: ./gradlew :app:generateReleaseBaselineProfile
+      - name: Check it names the main screens
+        run: |
+          for screen in HabitsScreenKt DayRailKt HabitRowKt ScoreBloomKt HabitDetailScreenKt SettingsScreenKt AppearanceScreenKt; do
+            grep -q "dev/dhev/nines/ui/.*/$screen;" app/src/release/generated/baselineProfiles/baseline-prof.txt || { echo "::error::$screen is not in the profile"; exit 1; }
+          done
       - uses: actions/upload-artifact@v7
         with:
           name: baseline-profile
