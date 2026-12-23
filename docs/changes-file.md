@@ -12,7 +12,9 @@ Several scripts or apps can share the changes file only if the service that stor
 2. Add changes to the changes file, each with a new `id`.
 3. Read the habits file again later. When a change's `id` is in `applied` or `skipped`, remove the change from your file. Leave it while it is in `waiting`, or not listed.
 
-Nines looks for changes when you open it, when you tap **Sync now** and about once an hour in the background. Android can delay background work, and the app that stores your file can take time to deliver it.
+Nines looks for changes when you open it, when you tap **Sync now** and about once an hour in the background. Android can delay background work.
+
+Some storage apps answer with the copy they already have and only then fetch the current one. So Nines reads the file again 3 and 10 seconds later. When you opened Nines or tapped **Sync now**, it does that only while Nines is on screen. A change that arrives later waits for the next check.
 
 ## Example
 

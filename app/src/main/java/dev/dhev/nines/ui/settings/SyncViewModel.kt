@@ -2,6 +2,7 @@ package dev.dhev.nines.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.dhev.nines.data.sync.ChangesFileChecks
 import dev.dhev.nines.data.sync.ChangesFileSync
 import dev.dhev.nines.data.sync.ChangesReport
 import dev.dhev.nines.data.sync.HabitsFile
@@ -23,6 +24,7 @@ class SyncViewModel(
     private val sync: HabitsFileSync,
     store: HabitsFileStore,
     private val changes: ChangesFileSync,
+    private val checks: ChangesFileChecks,
     clock: Clock,
 ) : ViewModel() {
     private data class Pending(val document: String, val picked: PickedFile.HasHabits)
@@ -42,7 +44,7 @@ class SyncViewModel(
         when (action) {
             is SyncAction.FileCreated -> viewModelScope.launch { start(action.document) }
             is SyncAction.FilePicked -> viewModelScope.launch { inspect(action.document) }
-            SyncAction.SaveNow -> viewModelScope.launch { message.value = saveMessage(changes.sync()) }
+            SyncAction.SaveNow -> viewModelScope.launch { message.value = saveMessage(checks.check()) }
             SyncAction.StopSaving -> viewModelScope.launch { stop() }
             SyncAction.RestoreFromFile -> answer { document, file -> message.value = startMessage(sync.restoreAndStart(document, file)) }
             SyncAction.ReplaceFile -> answer { document, _ -> start(document) }

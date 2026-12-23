@@ -28,7 +28,9 @@ data class ChangesUiState(
     val changes: List<ChangeItem> = emptyList(),
     val message: String? = null,
     val isLoading: Boolean = false,
-)
+) {
+    val needsAnswer: Boolean get() = file != null && file.clearsWaiting > 0
+}
 
 sealed interface ChangesAction {
     data class FilePicked(val document: String) : ChangesAction

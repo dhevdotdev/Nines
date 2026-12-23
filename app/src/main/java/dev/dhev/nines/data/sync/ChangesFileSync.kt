@@ -57,19 +57,23 @@ class ChangesFileSync(
         habitsFile.save()
     }
 
-    /** Applies new changes, then saves the habits file if anything changed. Safe to call at any time. */
-    suspend fun sync(): SaveResult = alone { readAndSave() }
+    /**
+     * Applies new changes, then saves the habits file if anything changed. Safe to call at any time.
+     * [lookingAgain] at a file that was only just read doesn't count as another failed read.
+     */
+    suspend fun sync(lookingAgain: Boolean = false): SaveResult = alone { readAndSave(lookingAgain = lookingAgain) }
 
     /** The user's answer about the clears that made Nines wait. Other changes apply either way. */
     suspend fun answer(clear: Boolean): SaveResult = alone { readAndSave(clear) }
 
     private suspend fun <T> alone(block: suspend () -> T): T = withContext(Dispatchers.Default) { mutex.withLock { block() } }
 
-    private suspend fun readAndSave(clear: Boolean? = null): SaveResult {
+    private suspend fun readAndSave(clear: Boolean? = null, lookingAgain: Boolean = false): SaveResult {
         val link = store.current()
         if (link != null && canReport()) {
             val updated = read(link, clear)
-            if (updated != link) store.set(updated)
+            val ignored = lookingAgain && updated.lastReadFailed
+            if (updated != link && !ignored) store.set(updated)
         }
         return habitsFile.save()
     }

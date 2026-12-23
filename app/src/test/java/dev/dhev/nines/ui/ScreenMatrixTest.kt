@@ -63,6 +63,9 @@ class ScreenMatrixTest {
             "settings" to {
                 SettingsScreen(onBack = {}, onArchivedHabitsClick = {}, onAppearanceClick = {}, onHowNinesWorksClick = {})
             },
+            "settings_sync_waiting" to {
+                SettingsScreen(onBack = {}, onArchivedHabitsClick = {}, onAppearanceClick = {}, onHowNinesWorksClick = {}, syncNeedsAnswer = true)
+            },
             "sync_off" to { SyncPreview(RenderData.syncOff()) },
             "sync_on" to { SyncPreview(RenderData.syncOn(), RenderData.changesNone()) },
             "sync_changes" to { SyncPreview(RenderData.syncOn(), RenderData.changesOn()) },

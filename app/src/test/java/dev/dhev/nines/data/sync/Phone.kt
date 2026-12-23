@@ -44,6 +44,7 @@ internal class Phone(folder: File, val documents: FakeDocuments, clock: Clock) {
     val reminders = HabitReminders(reminderSettings, habits, alarms, notifications, clock)
     val applier = ChangeApplier(db, habits, reminders, clock)
     val changes = ChangesFileSync(ChangesFileCodec(looks), applier, changesStore, documents, store, sync)
+    val checks = ChangesFileChecks(changes, changesStore)
 
     suspend fun addHabit(name: String): Long = habits.createHabit(name, HabitType.BOOLEAN, color = 1, iconKey = "book")
 

@@ -15,9 +15,11 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
@@ -26,7 +28,7 @@ import dev.dhev.nines.data.AppearancePreferences
 import dev.dhev.nines.data.AppearancePreferencesStore
 import dev.dhev.nines.data.OnboardingCompletionStore
 import dev.dhev.nines.data.ReminderPreferencesStore
-import dev.dhev.nines.data.sync.ChangesFileSync
+import dev.dhev.nines.data.sync.ChangesFileChecks
 import dev.dhev.nines.ui.habits.FullScreenLoadingIndicator
 import dev.dhev.nines.ui.habits.HabitDetailScreen
 import dev.dhev.nines.ui.habits.HabitDetailViewModel
@@ -69,16 +71,19 @@ class MainActivity : ComponentActivity() {
         const val OPEN_VALUE_EDITOR = "dev.dhev.nines.OPEN_VALUE_EDITOR"
     }
 
-    private val sync: ChangesFileSync by inject()
+    private val changes: ChangesFileChecks by inject()
 
     override fun onStart() {
         super.onStart()
-        lifecycleScope.launch { sync.sync() }
+        lifecycleScope.launch { changes.check() }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) { changes.lookAgainAfterChecks() }
+        }
         val openHabitId = intent.getLongExtra(OPEN_HABIT_ID, -1L).takeIf { it >= 0L }
         val openValueEditor = intent.getBooleanExtra(OPEN_VALUE_EDITOR, false)
         setContent {
@@ -162,6 +167,8 @@ private fun NinesNavRoot(
             entry<SettingsRoute> {
                 val backupViewModel = koinViewModel<DataBackupViewModel>()
                 val backupMessage by backupViewModel.message.collectAsStateWithLifecycle()
+                val changesViewModel = koinViewModel<ChangesViewModel>()
+                val changesState by changesViewModel.uiState.collectAsStateWithLifecycle()
                 val exportLauncher = rememberLauncherForActivityResult(
                     ActivityResultContracts.CreateDocument("application/json"),
                 ) { uri -> uri?.let(backupViewModel::exportTo) }
@@ -172,6 +179,7 @@ private fun NinesNavRoot(
                     onExportClick = { exportLauncher.launch("nines-${LocalDate.now()}.json") },
                     onImportClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
                     onSyncClick = { backStack.add(SyncRoute) },
+                    syncNeedsAnswer = changesState.needsAnswer,
                     message = backupMessage,
                     onMessageShown = backupViewModel::messageShown,
                     onBack = dropUnlessResumed { backStack.removeLastOrNull() },

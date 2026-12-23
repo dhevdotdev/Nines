@@ -42,6 +42,7 @@ fun SettingsScreen(
     onExportClick: () -> Unit = {},
     onImportClick: () -> Unit = {},
     onSyncClick: () -> Unit = {},
+    syncNeedsAnswer: Boolean = false,
     message: String? = null,
     onMessageShown: () -> Unit = {},
     combineSimultaneous: Boolean = false,
@@ -104,8 +105,9 @@ fun SettingsScreen(
                 SettingsMenuRow(
                     icon = Icons.Filled.Sync,
                     label = "Sync",
-                    supportingText = "Keep a copy in a file you choose",
+                    supportingText = if (syncNeedsAnswer) "Changes are waiting for your answer" else "Keep a copy in a file you choose",
                     shapes = ListItemDefaults.segmentedShapes(index = 0, count = 3),
+                    isProblem = syncNeedsAnswer,
                     onClick = onSyncClick,
                 )
                 SettingsMenuRow(

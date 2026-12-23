@@ -20,6 +20,7 @@ import dev.dhev.nines.data.reminderPreferencesStore
 import dev.dhev.nines.data.sync.BackgroundSaves
 import dev.dhev.nines.data.sync.ChangeApplier
 import dev.dhev.nines.data.sync.ChangeReports
+import dev.dhev.nines.data.sync.ChangesFileChecks
 import dev.dhev.nines.data.sync.ChangesFileCodec
 import dev.dhev.nines.data.sync.ChangesFileStore
 import dev.dhev.nines.data.sync.ChangesFileSync
@@ -91,6 +92,7 @@ val appModule =
         single { ChangesFileCodec(get()) }
         single { ChangeApplier(get(), get(), get(), get()) }
         single { ChangesFileSync(get(), get(), get(), get(), get(), get()) }
+        single { ChangesFileChecks(get(), get()) }
         single<DemoData> { DemoData.None }
         single { ReminderScheduler(androidContext(), get()) }
         single { ReminderNotificationCoordinator(androidContext(), get(), get(), get(), get(), get()) }
@@ -109,7 +111,7 @@ val appModule =
         viewModel { params -> HabitDetailViewModel(params.get(), get(), get()) }
         viewModel { ArchivedHabitsViewModel(get(), get()) }
         viewModelOf(::AppearanceViewModel)
-        viewModel { SyncViewModel(get(), get(), get(), get()) }
+        viewModel { SyncViewModel(get(), get(), get(), get(), get()) }
         viewModel { ChangesViewModel(get(), get(), get(), get(), get()) }
         viewModel { DataBackupViewModel(get(), androidContext().contentResolver) }
     }
