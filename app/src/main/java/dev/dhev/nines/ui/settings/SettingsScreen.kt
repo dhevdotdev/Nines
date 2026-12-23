@@ -12,6 +12,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Palette
@@ -25,11 +27,15 @@ import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,14 +50,26 @@ fun SettingsScreen(
     onArchivedHabitsClick: () -> Unit,
     onAppearanceClick: () -> Unit,
     onHowNinesWorksClick: () -> Unit,
+    onExportClick: () -> Unit = {},
+    onImportClick: () -> Unit = {},
+    message: String? = null,
+    onMessageShown: () -> Unit = {},
     combineSimultaneous: Boolean = false,
     onCombineSimultaneousChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val page = MaterialTheme.colorScheme.surfaceContainer
+    val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(message) {
+        if (message != null) {
+            snackbarHostState.showSnackbar(message)
+            onMessageShown()
+        }
+    }
     Scaffold(
         modifier = modifier,
         containerColor = page,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text("Settings") },
@@ -90,6 +108,22 @@ fun SettingsScreen(
                     checked = combineSimultaneous,
                     shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
                     onCheckedChange = onCombineSimultaneousChange,
+                )
+            }
+            SettingsGroup(title = "Your data") {
+                SettingsMenuRow(
+                    icon = Icons.Filled.FileUpload,
+                    label = "Export habits",
+                    supportingText = "Save every habit and its history to a JSON file",
+                    shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
+                    onClick = onExportClick,
+                )
+                SettingsMenuRow(
+                    icon = Icons.Filled.FileDownload,
+                    label = "Import habits",
+                    supportingText = "Add habits and history from a Nines export",
+                    shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
+                    onClick = onImportClick,
                 )
             }
             SettingsGroup(title = "Habits") {

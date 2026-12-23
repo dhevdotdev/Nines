@@ -32,16 +32,19 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,6 +61,7 @@ import dev.dhev.nines.ui.theme.HabitColors
 import dev.dhev.nines.ui.theme.Spacing
 import dev.dhev.nines.ui.theme.contrastingIconColor
 import dev.dhev.nines.ui.theme.rememberHabitColors
+import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -77,6 +81,8 @@ fun NumericEntryEditor(
     selectedDate: LocalDate,
     onConfirm: (Double) -> Unit,
     onClear: (() -> Unit)? = null,
+    /** When set, the sheet opens compact and dragging its handle to the top calls this. */
+    onExpand: (() -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
     var value by remember { mutableDoubleStateOf(initialValue ?: 0.0) }
@@ -88,7 +94,13 @@ fun NumericEntryEditor(
         label = "editValueNumber",
     )
 
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = onExpand == null)
+    if (onExpand != null) {
+        LaunchedEffect(sheetState) {
+            snapshotFlow { sheetState.targetValue }.first { it == SheetValue.Expanded }
+            onExpand()
+        }
+    }
     val dateLabel = selectedDate.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
     val targetLabel = targetValue?.let {
         val kind = if (targetKind == TargetKind.AT_MOST) "at most" else "at least"

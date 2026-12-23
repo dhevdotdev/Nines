@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">Nines</string>
+    <string name="widget_description">Today\'s habits, with one-tap check-off</string>
+    <string name="widget_label">Nines today</string>
 </resources>

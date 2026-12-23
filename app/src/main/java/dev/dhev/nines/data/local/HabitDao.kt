@@ -24,6 +24,12 @@ interface HabitDao {
     @Query("SELECT * FROM habits WHERE id = :habitId")
     fun observeById(habitId: Long): Flow<HabitEntity?>
 
+    @Query("SELECT * FROM habits ORDER BY position ASC")
+    suspend fun getAll(): List<HabitEntity>
+
+    @Query("SELECT * FROM habits WHERE uuid = :uuid")
+    suspend fun getByUuid(uuid: String): HabitEntity?
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(habit: HabitEntity): Long
 

@@ -4,6 +4,7 @@ import dev.dhev.nines.appearance.AppColorSource
 import dev.dhev.nines.data.local.entity.EntryState
 import dev.dhev.nines.data.local.entity.HabitType
 import dev.dhev.nines.data.local.entity.TargetKind
+import dev.dhev.nines.scoring.DayMark
 import dev.dhev.nines.scoring.FrequencyProgress
 import dev.dhev.nines.scoring.FrequencyTargetKind
 import dev.dhev.nines.scoring.StreakRun
@@ -62,7 +63,12 @@ object RenderData {
                 backgroundStyleKey = "sparkle", type = HabitType.BOOLEAN, completed = true,
                 currentScore = 1.0, currentStreak = 48,
             ),
-        )
+        ).mapIndexed { index, habit -> habit.copy(recentDays = weekPattern(index)) }
+
+    private fun weekPattern(index: Int): List<DayMark> {
+        val patterns = listOf("XXXXXXX", "OXXOXXO", "OOXOOXO", "XOXXOXO", "OOOXOOO", "XXXXXXX")
+        return patterns[index % patterns.size].map { if (it == 'X') DayMark.COMPLETED else DayMark.OPEN }
+    }
 
     fun home(pastDay: Boolean = false) = HabitsUiState(
         habits = habits,

@@ -39,5 +39,6 @@ fun habitListItemFromSnapshot(snapshot: HabitRepository.HabitTimelineSnapshot): 
         targetNumerator = selectedSchedule?.target?.numerator ?: 1,
         targetDenominator = selectedSchedule?.target?.denominator ?: 1,
         frequencyProgress = timeline.frequencyProgress,
+        recentDays = snapshot.recentDays,
     )
 }

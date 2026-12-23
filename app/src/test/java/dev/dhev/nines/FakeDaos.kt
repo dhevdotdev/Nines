@@ -24,6 +24,10 @@ internal class FakeHabitDao(
 
     override suspend fun getById(habitId: Long): HabitEntity? = habit.value?.takeIf { it.id == habitId }
 
+    override suspend fun getAll(): List<HabitEntity> = listOfNotNull(habit.value)
+
+    override suspend fun getByUuid(uuid: String): HabitEntity? = habit.value?.takeIf { it.uuid == uuid }
+
     override fun observeById(habitId: Long): Flow<HabitEntity?> = if (habit.value?.id ==
         habitId
     ) {
@@ -79,6 +83,8 @@ internal class FakeEntryDao(
     override suspend fun delete(entry: EntryEntity) {
         entries.value = entries.value - entry
     }
+
+    override suspend fun getEntries(habitId: Long): List<EntryEntity> = entries.value.filter { it.habitId == habitId }
 
     override fun observeEntries(habitId: Long): Flow<List<EntryEntity>> = entries.map { values -> values.filter { it.habitId == habitId } }
 

@@ -14,6 +14,7 @@ reorderable = "3.1.0"
 uiTextGoogleFonts = "1.11.4"
 desugarJdkLibs = "2.1.5"
 room = "2.8.5"
+glance = "1.2.0"
 nav3Core = "1.0.0"
 lifecycleViewmodelNav3 = "2.12.0-alpha06"
 koin = "4.2.2"
@@ -48,6 +49,8 @@ materialKolor = { group = "com.materialkolor", name = "material-kolor", version.
 reorderable = { group = "sh.calvin.reorderable", name = "reorderable", version.ref = "reorderable" }
 desugar-jdk-libs = { group = "com.android.tools", name = "desugar_jdk_libs", version.ref = "desugarJdkLibs" }
 
+androidx-glance-appwidget = { group = "androidx.glance", name = "glance-appwidget", version.ref = "glance" }
+androidx-glance-material3 = { group = "androidx.glance", name = "glance-material3", version.ref = "glance" }
 androidx-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
 androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
 androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }

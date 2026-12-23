@@ -14,6 +14,8 @@ plugins {
 }
 
 tasks.withType<Test>().configureEach {
+    // Robolectric's shared-memory setup reflects into JDK internals that JDK 25 seals by default.
+    jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED", "--add-opens=java.base/java.io=ALL-UNNAMED")
     // Narrows ScreenMatrixTest to a comma-separated list of screens: -Pnines.render.only=home,detail_boolean
     providers.gradleProperty("nines.render.only").orNull?.let { systemProperty("nines.render.only", it) }
     extensions.configure<JacocoTaskExtension> {
@@ -106,6 +108,9 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.materialKolor)
     implementation(libs.reorderable)
+
+    implementation(libs.androidx.glance.appwidget)
+    implementation(libs.androidx.glance.material3)
 
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)

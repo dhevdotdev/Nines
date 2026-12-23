@@ -48,6 +48,7 @@ The design memory for Nines. Read it before any UI work and update it when a dec
 - Lists and settings: `SegmentedListItem` groups with `ListItemDefaults.segmentedShapes`, group header `labelLarge` in `primary`. No chevrons.
 - Single choice among two or three: `ConnectedChoiceRow` (connected `ToggleButton`s).
 - Day progress: "2 of 6 done" over a `LinearWavyProgressIndicator`, which becomes the all-done banner.
+- Week at a glance: `WeekGlance` on the home list, a `surfaceContainerLow` card with one column per day for the last 7 days and one dot per habit in the habit's own colour (filled done, ring open, small dot skipped). A column tap browses to that day. Marks come from `scoring/DayMark.kt`.
 - Loading: `FullScreenLoadingIndicator` (`LoadingIndicator` after 200ms), including app launch.
 - Empty states: a shape cluster (large cookie carrying an icon, a `Sunny`, a dot), an emphasized headline and one sentence.
 - New habit with no history: the bloom says "Day one", not "0%".

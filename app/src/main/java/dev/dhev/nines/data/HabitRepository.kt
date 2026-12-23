@@ -9,6 +9,7 @@ import dev.dhev.nines.data.local.entity.HabitEntity
 import dev.dhev.nines.data.local.entity.HabitType
 import dev.dhev.nines.data.local.entity.ScheduleVersionEntity
 import dev.dhev.nines.data.local.entity.TargetKind
+import dev.dhev.nines.scoring.DayMark
 import dev.dhev.nines.scoring.FrequencyProgressInput
 import dev.dhev.nines.scoring.FrequencyTargetKind
 import dev.dhev.nines.scoring.HabitTimeline
@@ -24,6 +25,7 @@ import dev.dhev.nines.scoring.buildHabitTimeline
 import dev.dhev.nines.scoring.computeFrequencyProgress
 import dev.dhev.nines.scoring.computeScheduleAwareScoreSeries
 import dev.dhev.nines.scoring.isReminderResolvedOn
+import dev.dhev.nines.scoring.recentDayMarks
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import java.time.Clock
@@ -41,6 +43,7 @@ class HabitRepository(
         val habit: HabitEntity,
         val timeline: HabitTimeline,
         val entriesThroughAsOfDate: List<TimelineEntry>,
+        val recentDays: List<DayMark> = emptyList(),
     )
 
     fun observeActiveHabits(): Flow<List<HabitEntity>> = habitDao.observeActiveHabits()
@@ -108,6 +111,7 @@ class HabitRepository(
                     ),
                 ),
                 entriesThroughAsOfDate = boundedEntries,
+                recentDays = recentDayMarks(createdDate, boundedEntries, asOfDate),
             )
         }
     }

@@ -3,6 +3,7 @@ package dev.dhev.nines
 import android.app.Application
 import dev.dhev.nines.di.appModule
 import dev.dhev.nines.reminders.HabitReminders
+import dev.dhev.nines.widget.startWidgetRefresh
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -21,6 +22,7 @@ open class NinesApplication : Application() {
             androidContext(this@NinesApplication)
             modules(listOf(appModule) + variantModules())
         }
+        startWidgetRefresh(this, GlobalContext.get().get(), CoroutineScope(Dispatchers.Default))
         CoroutineScope(Dispatchers.IO).launch {
             GlobalContext.get().get<HabitReminders>().rescheduleAll()
         }
