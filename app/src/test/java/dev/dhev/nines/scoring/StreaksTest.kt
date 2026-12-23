@@ -73,6 +73,25 @@ class StreaksTest {
     }
 
     @Test
+    fun `a weekly habit has a gap only when the rest is longer than two kept weeks allow`() {
+        val keptWithSixDaysOff = week(3, 0, 1, 2, 3) + week(2, 3, 4, 5, 6) + week(1, 0, 1, 2, 3)
+        val sevenDaysOff = week(3, 0, 1, 2, 3) + week(2, 4, 5, 6) + week(1, 0, 1, 2, 3)
+        val start = sunday.minusWeeks(3)
+        val end = sunday.minusWeeks(1).plusDays(3)
+
+        assertEquals(emptyList<Int>(), analyze(keptWithSixDaysOff, start, end).gapRuns.map { it.length })
+        assertEquals(listOf(7), analyze(sevenDaysOff, start, end).gapRuns.map { it.length })
+    }
+
+    @Test
+    fun `every third day allows two days off`() {
+        val everyThird = { _: LocalDate -> ScheduleTarget(1, 3) }
+        val done = listOf(10L, 7L, 3L, 0L).map { today.minusDays(it) }
+
+        assertEquals(listOf(3), analyze(done, start = today.minusDays(10), targetOn = everyThird).gapRuns.map { it.length })
+    }
+
+    @Test
     fun `daily streaks still count consecutive days`() {
         val done = listOf(5L, 4L, 2L, 1L, 0L).map { today.minusDays(it) }
 

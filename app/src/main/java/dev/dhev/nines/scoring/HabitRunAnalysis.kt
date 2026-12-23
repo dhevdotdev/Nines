@@ -28,7 +28,7 @@ fun analyzeHabitRuns(
 ): HabitRunAnalysis {
     val streakUnit = streakUnitFor(targetOn(endDate))
     val streakRuns = computeScheduleStreakRuns(completedDates, startDate, endDate, targetOn)
-    val gapRuns = computeGapRuns(completedDates, startDate, endDate)
+    val gapRuns = computeScheduleGapRuns(completedDates, startDate, endDate, targetOn)
     return HabitRunAnalysis(
         startDate = startDate,
         endDate = endDate,

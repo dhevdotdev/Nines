@@ -34,8 +34,8 @@ android {
         applicationId = "dev.dhev.nines"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "1.3"
+        versionCode = 7
+        versionName = "1.3.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
