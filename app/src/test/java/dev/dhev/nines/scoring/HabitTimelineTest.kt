@@ -37,7 +37,7 @@ class HabitTimelineTest {
         assertTrue(timeline.isVisible)
         assertEquals(TimelineEntryState.COMPLETED, timeline.selectedEntry?.state)
         assertEquals(2.0, timeline.frequencyProgress?.achieved ?: -1.0, 0.0)
-        assertEquals(1, timeline.currentStreak)
+        assertEquals("two of three this week is not a kept week yet", 0, timeline.currentStreak)
         assertEquals(1, timeline.currentGap)
         assertEquals(timeline.runAnalysis.currentStreak, timeline.currentStreak)
         assertEquals(timeline.runAnalysis.currentGap, timeline.currentGap)

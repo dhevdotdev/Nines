@@ -231,6 +231,9 @@ class HabitRepository(
         habitDao.update(habit.copy(archivedAt = null, position = habitDao.nextPosition()))
     }
 
+    /** Permanently removes an archived habit with its entries, schedules and reminder. An active habit is left alone. */
+    suspend fun deleteArchivedHabit(habitId: Long) = habitDao.deleteArchived(habitId)
+
     /** Renumbers every habit's position to match [orderedIds] - a full renumber rather than
      * shifting a range is simpler to reason about and cheap at the scale a habit list ever is. */
     suspend fun reorderHabits(orderedIds: List<Long>) {

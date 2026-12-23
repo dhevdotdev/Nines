@@ -5,6 +5,7 @@ import dev.dhev.nines.data.local.entity.HabitType
 import dev.dhev.nines.data.local.entity.TargetKind
 import dev.dhev.nines.scoring.DayMark
 import dev.dhev.nines.scoring.FrequencyProgress
+import dev.dhev.nines.scoring.StreakUnit
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -27,6 +28,7 @@ data class HabitListItem(
     val completed: Boolean,
     val currentScore: Double,
     val currentStreak: Int = 0,
+    val streakUnit: StreakUnit = StreakUnit.DAYS,
     val currentValue: Double? = null,
     val targetValue: Double? = null,
     val targetKind: TargetKind? = null,

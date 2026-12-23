@@ -44,6 +44,10 @@ class ArchivedHabitsViewModel(
                     reminders.onRestored(action.habitId)
                 }
             }
+
+            is ArchivedHabitsAction.DeleteHabit -> {
+                viewModelScope.launch { repository.deleteArchivedHabit(action.habitId) }
+            }
         }
     }
 }

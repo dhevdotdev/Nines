@@ -7,7 +7,7 @@ Everything stays on your phone. Nines has no account, no ads, no analytics and n
 <table>
   <tr>
     <td align="center" width="33%">
-      <img src="docs/screenshots/home.png" alt="The habit list for today, with a 2 of 6 done progress line, score blooms, streaks and a day rail" width="250"><br>
+      <img src="docs/screenshots/home.png" alt="The habit list for today, with a 2 of 6 done progress line, score blooms, streaks and a ring around each day of the week" width="250"><br>
       <sub><b>Today</b><br>Streaks and progress at a glance</sub>
     </td>
     <td align="center" width="33%">
@@ -33,6 +33,12 @@ Everything stays on your phone. Nines has no account, no ads, no analytics and n
       <sub><b>Palettes</b><br>Your wallpaper, or one made for Nines</sub>
     </td>
   </tr>
+  <tr>
+    <td align="center" colspan="3">
+      <img src="docs/screenshots/widget.webp" alt="The home-screen widget: 2 of 7 done, with check-off buttons and logged values for four habits" width="300"><br>
+      <sub><b>Home-screen widget</b><br>Tick a habit off or log a value without opening the app</sub>
+    </td>
+  </tr>
 </table>
 
 ## What it does
@@ -40,9 +46,9 @@ Everything stays on your phone. Nines has no account, no ads, no analytics and n
 - Yes/no habits and measurable habits with a target, such as 20 pages or 8 glasses.
 - Daily, weekly and custom frequencies. Changing a schedule only affects days from then on, so history is never rewritten.
 - Browse any past day and log or fix entries there.
-- Score, streak and best-streak history, always derived from your entries.
+- Score, streak and best-streak history, always derived from your entries. A habit you do four times a week keeps its streak in weeks, so rest days never break it.
 - Reminders with Mark done, Not today and Snooze right from the notification.
-- Archive instead of delete. Archived habits keep their history and can be restored.
+- Archive a habit and keep its history, restore it later, or delete it for good.
 - A compact home-screen widget: tick habits off or log a value without opening the app.
 - The week strip on the home screen shows how much of each day you finished.
 - Export all habits and history to a JSON file, and import one back in. Import only adds, so it is safe to repeat.

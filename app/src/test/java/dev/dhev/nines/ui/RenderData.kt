@@ -8,6 +8,7 @@ import dev.dhev.nines.scoring.DayMark
 import dev.dhev.nines.scoring.FrequencyProgress
 import dev.dhev.nines.scoring.FrequencyTargetKind
 import dev.dhev.nines.scoring.StreakRun
+import dev.dhev.nines.scoring.StreakUnit
 import dev.dhev.nines.ui.habits.DayCell
 import dev.dhev.nines.ui.habits.HabitDetailUiState
 import dev.dhev.nines.ui.habits.HabitListItem
@@ -39,7 +40,7 @@ object RenderData {
             HabitListItem(
                 id = 3, name = "Run", color = 0xFFE53935.toInt(), iconKey = "run",
                 backgroundStyleKey = "peaks", type = HabitType.BOOLEAN, completed = false,
-                currentScore = 0.42, targetNumerator = 3, targetDenominator = 7,
+                currentScore = 0.42, currentStreak = 6, streakUnit = StreakUnit.WEEKS, targetNumerator = 3, targetDenominator = 7,
                 frequencyProgress = FrequencyProgress(achieved = 2.0, target = 3.0, targetKind = FrequencyTargetKind.AT_LEAST),
             ),
             HabitListItem(
@@ -134,6 +135,12 @@ object RenderData {
         recordProgressLabel = "Best day 42 pages",
         history = history(days = 180, rate = 0.75f, streak = 15, numeric = true),
         isLoading = false,
+    )
+
+    fun detailWeekly() = detailBoolean().copy(
+        name = "Gym", iconKey = "fitness", color = 0xFFE53935.toInt(), backgroundStyleKey = "peaks",
+        currentScore = 0.9971, currentStreak = 12, bestStreak = 14, streakUnit = StreakUnit.WEEKS,
+        targetNumerator = 4, targetDenominator = 7, cycleCompletions = 3, cycleTarget = 4, cycleWindowDays = 7,
     )
 
     fun detailNew() = HabitDetailUiState(

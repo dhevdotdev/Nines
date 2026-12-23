@@ -124,7 +124,7 @@ class HabitScoreTest {
         val asOfDate = start.plusDays(9) // day 10
 
         val runs = computeStreakRuns(completed, start, asOfDate)
-        val streak = currentStreakLength(runs, asOfDate)
+        val streak = currentScheduleStreak(runs, asOfDate, StreakUnit.DAYS)
 
         assertEquals(10, streak)
     }

@@ -163,13 +163,3 @@ private fun computeRuns(
     if (length > 0) runs.add(StreakRun(runStart!!, endDate, length))
     return runs
 }
-
-/** The streak still running as of [endDate] — the last run's length if it reaches through
- * [endDate] or the day before it, zero if the most recent run already ended earlier than that. */
-fun currentStreakLength(
-    streakRuns: List<StreakRun>,
-    endDate: LocalDate,
-): Int {
-    val last = streakRuns.lastOrNull() ?: return 0
-    return if (!last.end.isBefore(endDate.minusDays(1))) last.length else 0
-}

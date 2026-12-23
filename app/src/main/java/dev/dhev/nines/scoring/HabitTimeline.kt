@@ -57,6 +57,7 @@ data class HabitTimeline(
     val frequencyProgress: FrequencyProgress?,
 ) {
     val currentStreak: Int get() = runAnalysis.currentStreak
+    val streakUnit: StreakUnit get() = runAnalysis.streakUnit
     val currentGap: Int get() = runAnalysis.currentGap
 }
 
@@ -104,7 +105,9 @@ fun buildHabitTimeline(input: HabitTimelineInput): HabitTimeline {
             startDate = input.createdDate,
             endDate = input.selectedDate,
         ).lastOrNull()?.score ?: 0.0
-    val runAnalysis = analyzeHabitRuns(completedDates, input.createdDate, input.selectedDate)
+    val runAnalysis = analyzeHabitRuns(completedDates, input.createdDate, input.selectedDate) { date ->
+        scheduleEffectiveOn(input.schedules, date)?.target ?: ScheduleTarget.DAILY
+    }
     val frequencyProgress =
         selectedSchedule?.let {
             selectedDateFrequencyProgress(input.kind, input.selectedDate, it, entries, completedDates)

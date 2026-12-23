@@ -11,6 +11,7 @@ data class HabitRunAnalysis(
     val gapRuns: List<StreakRun>,
     val currentStreak: Int,
     val currentGap: Int,
+    val streakUnit: StreakUnit = StreakUnit.DAYS,
 )
 
 /**
@@ -23,8 +24,10 @@ fun analyzeHabitRuns(
     completedDates: Set<LocalDate>,
     startDate: LocalDate,
     endDate: LocalDate,
+    targetOn: (LocalDate) -> ScheduleTarget = { ScheduleTarget.DAILY },
 ): HabitRunAnalysis {
-    val streakRuns = computeStreakRuns(completedDates, startDate, endDate)
+    val streakUnit = streakUnitFor(targetOn(endDate))
+    val streakRuns = computeScheduleStreakRuns(completedDates, startDate, endDate, targetOn)
     val gapRuns = computeGapRuns(completedDates, startDate, endDate)
     return HabitRunAnalysis(
         startDate = startDate,
@@ -32,8 +35,9 @@ fun analyzeHabitRuns(
         completedDates = completedDates,
         streakRuns = streakRuns,
         gapRuns = gapRuns,
-        currentStreak = currentStreakLength(streakRuns, endDate),
+        currentStreak = currentScheduleStreak(streakRuns, endDate, streakUnit),
         currentGap = currentGapLength(gapRuns, endDate),
+        streakUnit = streakUnit,
     )
 }
 

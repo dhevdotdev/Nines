@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.LocalFireDepartment
@@ -33,13 +34,13 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.dhev.nines.data.local.entity.HabitType
+import dev.dhev.nines.scoring.StreakUnit
 import dev.dhev.nines.ui.theme.HabitColors
 import dev.dhev.nines.ui.theme.Spacing
 import dev.dhev.nines.ui.theme.contrastingIconColor
 import dev.dhev.nines.ui.theme.tabular
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import kotlin.math.roundToInt
 
 private val HeroBloomSize = 248.dp
 private val HeroBandHeight = 280.dp
@@ -113,10 +114,17 @@ private fun HeroScore(
             )
         } else {
             Text(
-                text = "${(uiState.currentScore * 100).roundToInt()}%",
+                text = scoreLabel(uiState.currentScore),
                 style = MaterialTheme.typography.displayLargeEmphasized.tabular,
                 color = colors.onContainer,
                 maxLines = 1,
+                softWrap = false,
+                // "99.7%" is wider than the badge at full size, and more so with large system text.
+                autoSize = TextAutoSize.StepBased(
+                    minFontSize = MaterialTheme.typography.titleLarge.fontSize,
+                    maxFontSize = MaterialTheme.typography.displayLargeEmphasized.fontSize,
+                ),
+                modifier = Modifier.padding(horizontal = Spacing.default),
             )
             Text(
                 text = "consistency",
@@ -218,7 +226,7 @@ private fun StatTiles(
 ) {
     val stats =
         listOf(
-            Triple(Icons.Filled.LocalFireDepartment, "${uiState.currentStreak}", "current streak"),
+            Triple(Icons.Filled.LocalFireDepartment, "${uiState.currentStreak}", if (uiState.streakUnit == StreakUnit.WEEKS) "week streak" else "current streak"),
             Triple(null, "${uiState.bestStreak}", "best streak"),
             Triple(null, "${uiState.totalCompletions}", "times done"),
         )

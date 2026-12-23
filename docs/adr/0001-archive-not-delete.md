@@ -4,4 +4,4 @@
 
 **Why**: a habit's entry history has real value even after the user stops tracking it (streaks, scoring, past data) — a real delete would throw that away irrecoverably on a single accidental swipe, which is an unacceptably easy way to lose data on a gesture-driven list.
 
-**Consequences**: there is currently no way to permanently, irrecoverably delete a habit from the UI at all. If that's ever needed, it's a new, deliberately separate action — don't repurpose the existing archive swipe/action for it.
+**Consequences**: swiping, and every action on the active list, only archives. Permanent deletion is a separate, confirmed action that exists only on the Archived Habits screen (`HabitRepository.deleteArchivedHabit`), and the query refuses a habit that is not archived. Don't repurpose the archive swipe for it.

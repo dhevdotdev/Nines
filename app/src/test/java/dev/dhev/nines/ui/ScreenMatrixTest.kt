@@ -17,6 +17,7 @@ import dev.dhev.nines.ui.habits.NumericEntryEditor
 import dev.dhev.nines.ui.onboarding.OnboardingScreen
 import dev.dhev.nines.ui.settings.AppearanceScreen
 import dev.dhev.nines.ui.settings.ArchivedHabitsScreen
+import dev.dhev.nines.ui.settings.DeleteHabitDialog
 import dev.dhev.nines.ui.settings.SettingsScreen
 import dev.dhev.nines.ui.theme.HabitPalette
 import dev.dhev.nines.ui.theme.NinesTheme
@@ -55,6 +56,11 @@ class ScreenMatrixTest {
                 SettingsScreen(onBack = {}, onArchivedHabitsClick = {}, onAppearanceClick = {}, onHowNinesWorksClick = {})
             },
             "appearance" to { AppearanceScreen(uiState = RenderData.appearance(), onAction = {}, onBack = {}) },
+            "archived_delete" to {
+                ArchivedHabitsScreen(uiState = RenderData.archived(), onAction = {}, onBack = {})
+                DeleteHabitDialog(name = "Journal", onConfirm = {}, onDismiss = {})
+            },
+            "detail_weekly" to { HabitDetailScreen(uiState = RenderData.detailWeekly(), onBack = {}, onAction = {}) },
             "archived" to { ArchivedHabitsScreen(uiState = RenderData.archived(), onAction = {}, onBack = {}) },
             "archived_empty" to { ArchivedHabitsScreen(uiState = RenderData.archivedEmpty(), onAction = {}, onBack = {}) },
             "onboarding" to { OnboardingScreen(onComplete = {}, onExit = {}) },
