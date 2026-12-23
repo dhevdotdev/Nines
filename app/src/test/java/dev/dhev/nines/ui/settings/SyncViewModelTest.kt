@@ -1,13 +1,16 @@
 package dev.dhev.nines.ui.settings
 
 import android.app.Application
+import androidx.lifecycle.viewModelScope
 import dev.dhev.nines.data.sync.FakeDocuments
 import dev.dhev.nines.data.sync.HabitsFileProblem
 import dev.dhev.nines.data.sync.Phone
 import dev.dhev.nines.data.sync.SteppingClock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -47,6 +50,7 @@ class SyncViewModelTest {
 
     @After
     fun tearDown() {
+        runBlocking { viewModel.viewModelScope.coroutineContext.job.cancelAndJoin() }
         phone.close()
         other.close()
         Dispatchers.resetMain()
