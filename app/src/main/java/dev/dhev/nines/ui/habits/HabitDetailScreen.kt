@@ -110,6 +110,7 @@ fun HabitDetailScreen(
     var showEditSheet by remember { mutableStateOf(false) }
     var expandedMonth by remember { mutableStateOf<YearMonth?>(null) }
     var editingDay by remember { mutableStateOf<DayCell?>(null) }
+    val requestNotificationPermission = rememberNotificationPermissionRequest()
     var pendingBinaryToggle by remember { mutableStateOf<DayCell?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
     val snackbarScope = rememberCoroutineScope()
@@ -300,10 +301,12 @@ fun HabitDetailScreen(
                 unit = uiState.unit,
                 targetNumerator = uiState.targetNumerator,
                 targetDenominator = uiState.targetDenominator,
+                reminderTime = uiState.reminderTime,
             ),
             onConfirm = { action ->
                 if (action is HabitsAction.UpdateHabit) {
-                    onAction(HabitDetailAction.Update(action.edit))
+                    onAction(HabitDetailAction.Update(action.edit, action.reminderTime))
+                    if (action.reminderTime != null) requestNotificationPermission()
                 }
                 showEditSheet = false
             },

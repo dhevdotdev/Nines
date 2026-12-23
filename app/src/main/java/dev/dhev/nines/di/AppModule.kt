@@ -108,7 +108,7 @@ val appModule =
         }
 
         viewModel { HabitsViewModel(get(), get(), get(), get()) }
-        viewModel { params -> HabitDetailViewModel(params.get(), get(), get()) }
+        viewModel { params -> HabitDetailViewModel(params.get(), get(), get(), get()) }
         viewModel { ArchivedHabitsViewModel(get(), get()) }
         viewModelOf(::AppearanceViewModel)
         viewModel { SyncViewModel(get(), get(), get(), get(), get()) }

@@ -4,12 +4,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.dhev.nines.data.HabitRepository
 import dev.dhev.nines.data.todayFlow
+import dev.dhev.nines.reminders.HabitReminders
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -22,6 +24,7 @@ import java.time.LocalDate
 class HabitDetailViewModel(
     private val habitId: Long,
     private val repository: HabitRepository,
+    private val reminders: HabitReminders,
     private val clock: Clock = Clock.systemDefaultZone(),
     private val computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
@@ -41,6 +44,7 @@ class HabitDetailViewModel(
                     selectedDate = browsedDate.map { it ?: today },
                     asOfDate = today,
                 ).map { snapshot -> habitDetailUiState(habitId, snapshot, today, clock.zone) }
+                .combine(reminders.observeTime(habitId)) { state, reminderTime -> state.copy(reminderTime = reminderTime) }
                 .flowOn(computeDispatcher)
         }.stateIn(
             scope = viewModelScope,
@@ -74,10 +78,12 @@ class HabitDetailViewModel(
 
             is HabitDetailAction.Update -> viewModelScope.launch {
                 repository.updateHabit(habitId, action.edit::onto)
+                reminders.configure(habitId, action.reminderTime)
             }
 
             is HabitDetailAction.Delete -> viewModelScope.launch {
                 repository.archiveHabit(habitId)
+                reminders.onArchived(habitId)
             }
         }
     }

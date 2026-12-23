@@ -7,6 +7,8 @@ import dev.dhev.nines.FakeScheduleDao
 import dev.dhev.nines.NoTransactions
 import dev.dhev.nines.TestClock
 import dev.dhev.nines.data.DemoData
+import dev.dhev.nines.data.HabitDetails
+import dev.dhev.nines.data.HabitEdit
 import dev.dhev.nines.data.HabitRepository
 import dev.dhev.nines.data.ReminderRepository
 import dev.dhev.nines.data.local.EntryDao
@@ -46,6 +48,7 @@ import org.junit.runner.Description
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import kotlin.time.Duration.Companion.hours
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -197,7 +200,7 @@ class HabitViewModelContractTest {
     fun `detail selected date changes and missing habit resolves without loading`() = runTest(mainDispatcherRule.dispatcher) {
         val today = LocalDate.now()
         val fixture = Fixture(today)
-        val viewModel = HabitDetailViewModel(fixture.habit.id, fixture.repository, computeDispatcher = mainDispatcherRule.dispatcher)
+        val viewModel = HabitDetailViewModel(fixture.habit.id, fixture.repository, fixture.reminders, computeDispatcher = mainDispatcherRule.dispatcher)
         viewModel.uiState.first { !it.isLoading }
 
         val historicalDate = today.minusDays(1)
@@ -208,7 +211,7 @@ class HabitViewModelContractTest {
         advanceUntilIdle()
         assertEquals(today, viewModel.uiState.first { it.selectedDate == today }.selectedDate)
 
-        val missing = HabitDetailViewModel(999L, fixture.repository, computeDispatcher = mainDispatcherRule.dispatcher)
+        val missing = HabitDetailViewModel(999L, fixture.repository, fixture.reminders, computeDispatcher = mainDispatcherRule.dispatcher)
         val missingState = missing.uiState.first { !it.isLoading }
         assertEquals(999L, missingState.habitId)
         assertEquals("", missingState.name)
@@ -267,7 +270,7 @@ class HabitViewModelContractTest {
     fun `detail today rolls over at midnight`() = runTest(mainDispatcherRule.dispatcher) {
         val clock = TestClock(testScheduler, Instant.parse("2026-03-18T22:00:00Z"))
         val fixture = Fixture(LocalDate.of(2026, 3, 18), clock = clock)
-        val viewModel = HabitDetailViewModel(fixture.habit.id, fixture.repository, clock, mainDispatcherRule.dispatcher)
+        val viewModel = HabitDetailViewModel(fixture.habit.id, fixture.repository, fixture.reminders, clock, mainDispatcherRule.dispatcher)
         val collector = launch { viewModel.uiState.collect {} }
         assertEquals(LocalDate.of(2026, 3, 18), viewModel.uiState.first { !it.isLoading }.today)
 
@@ -283,7 +286,7 @@ class HabitViewModelContractTest {
     fun `detail logging action uses selected date`() = runTest(mainDispatcherRule.dispatcher) {
         val today = LocalDate.now()
         val fixture = Fixture(today)
-        val viewModel = HabitDetailViewModel(fixture.habit.id, fixture.repository, computeDispatcher = mainDispatcherRule.dispatcher)
+        val viewModel = HabitDetailViewModel(fixture.habit.id, fixture.repository, fixture.reminders, computeDispatcher = mainDispatcherRule.dispatcher)
         val historicalDate = today.minusDays(1)
         viewModel.onAction(HabitDetailAction.SelectDate(historicalDate))
         advanceUntilIdle()
@@ -293,6 +296,40 @@ class HabitViewModelContractTest {
 
         assertTrue(fixture.entries.value.any { it.date == historicalDate && it.state == EntryState.COMPLETED })
         assertTrue(viewModel.uiState.first { it.selectedDate == historicalDate && it.completed }.completed)
+    }
+
+    @Test
+    fun `detail shows the reminder, and saving an edit keeps or changes it`() = runTest(mainDispatcherRule.dispatcher) {
+        val fixture = Fixture(LocalDate.now())
+        fixture.reminders.configure(fixture.habit.id, LocalTime.of(19, 0))
+        val viewModel = HabitDetailViewModel(fixture.habit.id, fixture.repository, fixture.reminders, computeDispatcher = mainDispatcherRule.dispatcher)
+        assertEquals(LocalTime.of(19, 0), viewModel.uiState.first { !it.isLoading }.reminderTime)
+
+        viewModel.onAction(HabitDetailAction.Update(fixture.rename("Renamed"), LocalTime.of(19, 0)))
+        advanceUntilIdle()
+        assertEquals(LocalTime.of(19, 0), fixture.reminders.observeTime(fixture.habit.id).first())
+
+        viewModel.onAction(HabitDetailAction.Update(fixture.rename("Renamed"), LocalTime.of(7, 30)))
+        advanceUntilIdle()
+        assertEquals(LocalTime.of(7, 30), viewModel.uiState.first { it.reminderTime == LocalTime.of(7, 30) }.reminderTime)
+        assertEquals(fixture.habit.id to LocalTime.of(7, 30), fixture.alarms.scheduled.last())
+    }
+
+    @Test
+    fun `archiving from detail stops the reminder and clears its notification, and restoring brings it back`() = runTest(mainDispatcherRule.dispatcher) {
+        val fixture = Fixture(LocalDate.now())
+        val id = fixture.habit.id
+        fixture.reminders.configure(id, LocalTime.of(19, 0))
+        val viewModel = HabitDetailViewModel(id, fixture.repository, fixture.reminders, computeDispatcher = mainDispatcherRule.dispatcher)
+
+        viewModel.onAction(HabitDetailAction.Delete)
+        advanceUntilIdle()
+        assertEquals(listOf(id), fixture.alarms.cancelled)
+        assertEquals(listOf(id), fixture.notifications.cancelled)
+
+        fixture.alarms.scheduled.clear()
+        fixture.reminders.onRestored(id)
+        assertEquals(listOf(id to LocalTime.of(19, 0)), fixture.alarms.scheduled)
     }
 
     private class Fixture(
@@ -338,7 +375,10 @@ class HabitViewModelContractTest {
                 ),
             )
         val repository = HabitRepository(FakeHabitDao(habits), FakeScheduleDao(schedules), FakeEntryDao(entries), NoTransactions, clock)
-        val reminders = HabitReminders(ReminderRepository(FakeReminderDao()), repository, RecordingAlarms(), RecordingNotifications())
+        val alarms = RecordingAlarms()
+        val notifications = RecordingNotifications()
+        fun rename(name: String): HabitEdit = HabitDetails(name = habit.name, color = habit.color, iconKey = habit.iconKey).let { HabitEdit(before = it, after = it.copy(name = name)) }
+        val reminders = HabitReminders(ReminderRepository(FakeReminderDao()), repository, alarms, notifications)
     }
 
     class MainDispatcherRule : TestWatcher() {
