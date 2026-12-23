@@ -67,6 +67,25 @@ private fun dayRuns(
     }
 }
 
+/** Runs of days without a completion that are longer than any rest the Schedule in force allows. */
+fun computeScheduleGapRuns(
+    completedDates: Set<LocalDate>,
+    startDate: LocalDate,
+    endDate: LocalDate,
+    targetOn: (LocalDate) -> ScheduleTarget,
+): List<StreakRun> = computeGapRuns(completedDates, startDate, endDate).filter { gap ->
+    gap.length > daysBetween(gap.start, gap.end).maxOf { longestRest(targetOn(it)) }
+}
+
+/**
+ * The most days off in a row that still keep [target]. Weeks are kept one by one, so a week's rest
+ * days can sit at its end and the next week's at its start.
+ */
+private fun longestRest(target: ScheduleTarget): Int {
+    val restDays = target.denominator - target.numerator
+    return if (streakUnitFor(target) == StreakUnit.WEEKS) 2 * restDays else restDays
+}
+
 /** Length of the run still alive on [endDate]. The day or week in progress cannot have failed yet. */
 fun currentScheduleStreak(
     runs: List<StreakRun>,

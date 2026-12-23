@@ -32,7 +32,7 @@ A habit's current compliance level, computed as an exponentially-weighted moving
 _Avoid_: Percentage, rate — as the name for this value; those describe flat-window math, which Score deliberately isn't.
 
 **Streak** / **Gap**:
-A Streak is unbroken time keeping the Schedule: consecutive weeks (Sunday to Saturday) that hit the target for a "times per week" Habit, consecutive days otherwise, where rest days an "every N days" Schedule allows do not break it. The week or day in progress never counts as failed. A Gap is a run of days without a completion. Both are computed on demand from entries, never persisted as a stored count.
+A Streak is unbroken time keeping the Schedule: consecutive weeks (Sunday to Saturday) that hit the target for a "times per week" Habit, consecutive days otherwise, where rest days an "every N days" Schedule allows do not break it. The week or day in progress never counts as failed. A Gap is a run of days without a completion that is longer than the rest the Schedule allows. Both are computed on demand from entries, never persisted as a stored count.
 _Avoid_: Persisting streak length as a field on the habit.
 
 **Archive**:
