@@ -33,6 +33,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.dhev.nines.data.local.entity.HabitType
 import dev.dhev.nines.scoring.StreakUnit
 import dev.dhev.nines.ui.theme.HabitColors
@@ -138,6 +139,14 @@ private fun HeroScore(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
                 color = colors.onContainer,
+                maxLines = 1,
+                softWrap = false,
+                autoSize = TextAutoSize.StepBased(
+                    // Only reached with large system text, which scales it back up.
+                    minFontSize = 8.sp,
+                    maxFontSize = MaterialTheme.typography.labelMedium.fontSize,
+                ),
+                modifier = Modifier.padding(horizontal = Spacing.extraLarge),
             )
         }
     }

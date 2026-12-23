@@ -288,7 +288,7 @@ fun scheduleLabel(uiState: HabitDetailUiState): String {
 }
 
 /**
- * How much of the current window's slack is left, e.g. "2/3 this week" — only shown for
+ * How much of the current window's slack is left, e.g. "2/3 · last 7 days" — only shown for
  * habits with real slack in their schedule (daily habits have none: the streak already says
  * everything there is to say about a habit with zero allowed misses).
  */
@@ -296,8 +296,7 @@ fun cycleProgressLabel(uiState: HabitDetailUiState): String? {
     val completions = uiState.cycleCompletions ?: return null
     val target = uiState.cycleTarget ?: return null
     val windowDays = uiState.cycleWindowDays ?: return null
-    val cadence = if (windowDays == 7) "this week" else "this cycle"
-    return "$completions/$target $cadence"
+    return "$completions/$target · last $windowDays days"
 }
 
 /**
