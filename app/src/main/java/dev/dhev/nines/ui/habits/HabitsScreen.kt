@@ -136,7 +136,7 @@ import java.time.LocalDate
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-private const val LEADING_ITEMS = 2
+private const val LEADING_ITEMS = 1
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -299,6 +299,7 @@ fun HabitsScreen(
             DayRail(
                 today = today,
                 selectedDate = uiState.selectedDate,
+                dayProgress = remember(visibleHabits, today) { dayProgressFor(visibleHabits, today) },
                 onSelectDate = { date -> onAction(HabitsAction.SelectDate(date)) },
             )
             // Unobtrusive by design: only ever visible while browsing a date other than today,
@@ -325,7 +326,7 @@ fun HabitsScreen(
                     )
                 } else {
                     val lazyListState = rememberLazyListState()
-                    // The day summary and the week glance each hold an always-present item {} slot (indexes 0 and 1)
+                    // The day summary holds an always-present item {} slot (index 0)
                     // ahead of the reorderable habit items - the library's from/to indices are positions
                     // within the whole LazyColumn, not just the reorderable subset.
                     val reorderableState = rememberReorderableLazyListState(lazyListState) { from, to ->
@@ -375,15 +376,6 @@ fun HabitsScreen(
                                     )
                                 }
                             }
-                        }
-                        item {
-                            WeekGlance(
-                                habits = visibleHabits,
-                                today = today,
-                                selectedDate = uiState.selectedDate,
-                                onSelectDate = { date -> onAction(HabitsAction.SelectDate(date)) },
-                                modifier = Modifier.padding(bottom = Spacing.medium),
-                            )
                         }
                         items(visibleHabits, key = { it.id }) { item ->
                             ReorderableItem(reorderableState, key = item.id) { isDragging ->

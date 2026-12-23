@@ -42,11 +42,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -70,6 +74,7 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
+import kotlin.math.roundToInt
 
 private const val RAIL_WINDOW_DAYS = 7
 private val NON_TODAY_DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE, MMM d")
@@ -87,6 +92,7 @@ fun DayRail(
     selectedDate: LocalDate,
     onSelectDate: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
+    dayProgress: Map<LocalDate, Float> = emptyMap(),
 ) {
     var showCalendar by remember { mutableStateOf(false) }
     val weekStart =
@@ -115,6 +121,7 @@ fun DayRail(
                 isSelected = date == selectedDate,
                 isToday = date == today,
                 isFuture = isFuture,
+                progress = dayProgress[date],
                 onClick =
                 if (isFuture) {
                     null
@@ -198,6 +205,7 @@ private fun DayChip(
     isSelected: Boolean,
     isToday: Boolean,
     isFuture: Boolean,
+    progress: Float?,
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
@@ -241,8 +249,35 @@ private fun DayChip(
     )
     val morph = remember { Morph(MaterialShapes.Circle, MaterialShapes.Cookie9Sided) }
     val shape = remember(morph) { MorphShape(morph) { morphProgress } }
+    // The ring is the day's completion: it sweeps from empty on the first appearance (trailing the
+    // chip's own entrance) and follows any later change as a spring, so ticking a habit visibly
+    // pushes the ring forward. Reaching a full ring pops the disc with the same overshoot spring.
+    val ringSweep = remember { Animatable(if (reducedMotion) (progress ?: 0f) else 0f) }
+    val completionPop = remember { Animatable(1f) }
+    val ringSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    val haptics = LocalHapticFeedback.current
+    var wasComplete by remember { mutableStateOf(progress == 1f) }
+    LaunchedEffect(progress) {
+        if (ringSweep.value == 0f && progress != null) delay(index * 40L + 120L)
+        ringSweep.animateTo(progress ?: 0f, animationSpec = ringSpec)
+    }
+    val isComplete = progress == 1f
+    LaunchedEffect(isComplete) {
+        if (isComplete && !wasComplete) {
+            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+            completionPop.snapTo(0.86f)
+            completionPop.animateTo(1f, animationSpec = spatialSpec)
+        }
+        wasComplete = isComplete
+    }
+    val ringColor = MaterialTheme.colorScheme.primary
+    val trackColor = MaterialTheme.colorScheme.outlineVariant
     val containerColor by animateColorAsState(
-        targetValue = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+        targetValue = when {
+            isSelected -> MaterialTheme.colorScheme.primary
+            isComplete -> MaterialTheme.colorScheme.primaryContainer
+            else -> Color.Transparent
+        },
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
         label = "dayChipContainer",
     )
@@ -250,6 +285,7 @@ private fun DayChip(
         when {
             isFuture -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
             isSelected -> MaterialTheme.colorScheme.onPrimary
+            isComplete -> MaterialTheme.colorScheme.onPrimaryContainer
             isToday -> MaterialTheme.colorScheme.primary
             else -> MaterialTheme.colorScheme.onSurface
         }
@@ -270,7 +306,10 @@ private fun DayChip(
             .semantics {
                 contentDescription = date.format(DateTimeFormatter.ofPattern("EEEE, MMMM d"))
                 role = Role.Button
-                stateDescription = if (isSelected) "Selected" else "Not selected"
+                stateDescription = buildString {
+                    append(if (isSelected) "Selected" else "Not selected")
+                    if (progress != null) append(", ${(progress * 100).roundToInt()} percent done")
+                }
                 if (isFuture) disabled()
             }
     if (onClick != null) {
@@ -299,27 +338,49 @@ private fun DayChip(
         Spacer(Modifier.height(4.dp))
         var circleModifier =
             Modifier
-                .size(38.dp)
+                .size(32.dp)
                 .graphicsLayer {
-                    scaleX = selectionPop.value
-                    scaleY = selectionPop.value
+                    scaleX = selectionPop.value * completionPop.value
+                    scaleY = selectionPop.value * completionPop.value
                 }.clip(shape)
                 .background(containerColor)
-        if (isToday && !isSelected) {
+        if (isToday && !isSelected && progress == null) {
             circleModifier = circleModifier.border(1.5.dp, MaterialTheme.colorScheme.primary, shape)
         }
         Box(
-            modifier = circleModifier,
+            modifier = Modifier
+                .size(RING_SIZE)
+                .drawBehind {
+                    if (progress == null) return@drawBehind
+                    val stroke = RING_STROKE.toPx()
+                    val inset = stroke / 2f
+                    val arcSize = Size(size.width - stroke, size.height - stroke)
+                    drawArc(trackColor.copy(alpha = 0.5f), 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
+                    drawArc(
+                        ringColor,
+                        -90f,
+                        360f * ringSweep.value.coerceIn(0f, 1f),
+                        false,
+                        Offset(inset, inset),
+                        arcSize,
+                        style = Stroke(stroke, cap = StrokeCap.Round),
+                    )
+                },
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = date.dayOfMonth.toString(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = numberColor,
-            )
+            Box(modifier = circleModifier, contentAlignment = Alignment.Center) {
+                Text(
+                    text = date.dayOfMonth.toString(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = numberColor,
+                )
+            }
         }
     }
 }
+
+private val RING_SIZE = 42.dp
+private val RING_STROKE = 3.dp
 
 /** Renders [morph] at whatever progress [progress] currently reports, letting a single Shape
  * instance drive a live-animating outline instead of swapping between two fixed shapes.

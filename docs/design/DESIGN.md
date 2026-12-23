@@ -48,7 +48,7 @@ The design memory for Nines. Read it before any UI work and update it when a dec
 - Lists and settings: `SegmentedListItem` groups with `ListItemDefaults.segmentedShapes`, group header `labelLarge` in `primary`. No chevrons.
 - Single choice among two or three: `ConnectedChoiceRow` (connected `ToggleButton`s).
 - Day progress: "2 of 6 done" over a `LinearWavyProgressIndicator`, which becomes the all-done banner.
-- Week at a glance: `WeekGlance` on the home list, a `surfaceContainerLow` card with one column per day for the last 7 days and one dot per habit in the habit's own colour (filled done, ring open, small dot skipped). A column tap browses to that day. Marks come from `scoring/DayMark.kt`.
+- Week at a glance: the day rail itself. Each past day carries a ring around its disc showing the share of habits done that day; the ring sweeps on the default spatial spring (trailing the chip's entrance) and follows later changes, a full ring tints the disc `primaryContainer` and pops it with a Confirm haptic. No separate card: the rail is the one week view. Marks come from `scoring/DayMark.kt`, shares from `dayProgressFor`.
 - Loading: `FullScreenLoadingIndicator` (`LoadingIndicator` after 200ms), including app launch.
 - Empty states: a shape cluster (large cookie carrying an icon, a `Sunny`, a dot), an emphasized headline and one sentence.
 - New habit with no history: the bloom says "Day one", not "0%".
