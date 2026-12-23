@@ -5,11 +5,8 @@ import android.content.Intent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,24 +30,11 @@ class ReleaseSmokeTest {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         instrumentation.context.startActivity(launch)
 
-        device.wait(Until.findObject(By.text("Skip")), TIMEOUT)?.click()
+        val app = AppDriver(device)
+        app.skipOnboarding()
+        app.addHabit(HABIT)
 
-        val addHabit = device.wait(Until.findObject(By.desc("Add habit")), TIMEOUT)
-        assertNotNull("The habit list never appeared", addHabit)
-        addHabit.click()
-
-        val name = device.wait(Until.findObject(By.clazz("android.widget.EditText")), TIMEOUT)
-        assertNotNull("The add-habit sheet never appeared", name)
-        name.text = HABIT
-        hideKeyboard()
-        // The confirm button sits at the end of the sheet's scrolling column, below the fold.
-        val confirm = swipeUpUntil(By.text("Add habit"))
-        assertNotNull("The add-habit button never came into view. On screen: ${onScreen()}", confirm)
-        confirm!!.click()
-
-        val row = device.wait(Until.findObject(By.textContains(HABIT)), TIMEOUT)
-        assertNotNull("The new habit is not in the list", row)
-        row.click()
+        app.find(By.textContains(HABIT), "The new habit").click()
         assertTrue(
             "The detail screen never appeared",
             device.wait(Until.hasObject(By.text("Mark today done")), TIMEOUT),
@@ -71,32 +55,8 @@ class ReleaseSmokeTest {
         app.classLoader.loadClass("$PACKAGE.widget.ToggleHabitCallback").getDeclaredConstructor().newInstance()
     }
 
-    private fun hideKeyboard() {
-        if (device.executeShellCommand("dumpsys input_method").contains("mInputShown=true")) device.pressBack()
-        device.waitForIdle()
-    }
-
-    private fun swipeUpUntil(selector: BySelector): UiObject2? {
-        val x = device.displayWidth / 2
-        repeat(MAX_SWIPES) {
-            device.findObject(selector)?.let { return it }
-            device.swipe(x, device.displayHeight * 3 / 4, x, device.displayHeight / 3, SWIPE_STEPS)
-            device.waitForIdle()
-        }
-        return device.findObject(selector)
-    }
-
-    private fun onScreen(): String = device
-        .findObjects(By.pkg(PACKAGE))
-        .mapNotNull { it.text ?: it.contentDescription }
-        .filter { it.isNotBlank() }
-        .joinToString(" | ")
-
     private companion object {
-        const val PACKAGE = "dev.dhev.nines"
         const val HABIT = "Smoke habit"
         const val TIMEOUT = 10_000L
-        const val MAX_SWIPES = 8
-        const val SWIPE_STEPS = 20
     }
 }

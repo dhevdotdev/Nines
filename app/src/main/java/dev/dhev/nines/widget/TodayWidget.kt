@@ -50,7 +50,6 @@ import dev.dhev.nines.data.AppearancePreferences
 import dev.dhev.nines.data.AppearancePreferencesStore
 import dev.dhev.nines.data.HabitRepository
 import dev.dhev.nines.data.local.entity.HabitType
-import dev.dhev.nines.data.local.entity.TargetKind
 import dev.dhev.nines.ui.habits.HabitListItem
 import dev.dhev.nines.ui.habits.formatValue
 import dev.dhev.nines.ui.habits.observeTodayHabitItems
@@ -77,10 +76,6 @@ class TodayWidget : GlanceAppWidget() {
             val appearance by appearanceFlow.collectAsState(firstAppearance)
             TodayContent(items, appearance)
         }
-    }
-
-    override suspend fun providePreview(context: Context, widgetCategory: Int) {
-        provideContent { TodayContent(previewItems, AppearancePreferences()) }
     }
 }
 
@@ -289,28 +284,3 @@ internal fun statusLine(item: HabitListItem): String {
         else -> "${formatValue(item.currentValue)}$unit"
     }
 }
-
-private val previewItems = listOf(
-    HabitListItem(
-        id = 1,
-        name = "Meditate",
-        color = 0xFF00897B.toInt(),
-        iconKey = "meditate",
-        type = HabitType.BOOLEAN,
-        completed = true,
-        currentScore = 0.93,
-    ),
-    HabitListItem(
-        id = 2, name = "Read", color = 0xFFFB8C00.toInt(), iconKey = "book", type = HabitType.NUMERICAL, completed = false,
-        currentScore = 0.78, currentValue = 12.0, targetValue = 20.0, targetKind = TargetKind.AT_LEAST, unit = "pages",
-    ),
-    HabitListItem(
-        id = 3,
-        name = "Run",
-        color = 0xFFE53935.toInt(),
-        iconKey = "run",
-        type = HabitType.BOOLEAN,
-        completed = false,
-        currentScore = 0.42,
-    ),
-)

@@ -2,52 +2,49 @@ package dev.dhev.nines.benchmark
 
 import androidx.benchmark.macro.junit4.BaselineProfileRule
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.Direction
-import androidx.test.uiautomator.Until
 import org.junit.Rule
 import org.junit.Test
 
 /**
- * Drives the exact interaction that was measurably janky on-device: open the habit list, tap
- * into a detail screen, and go back. This is what actually fixes "the first time you open a
- * detail screen it stutters," not a loading spinner over it - the stutter was ART interpreting
- * this code cold; a shipped profile means it doesn't have to.
+ * Walks every main screen so ART can compile it at install time (docs/adr/0006). Without the
+ * profile, each screen stutters the first time it opens after an install or update.
  *
- * A fresh install has no data, and the debug-only demo-seed long-press isn't available on the
- * benchmark build variant this runs against, so the profile run creates its own habit through
- * the real add-habit flow first - same screens, same code paths, no dependency on debug tooling.
+ * Run it with the "Baseline profile" workflow after changing screens, and commit the result.
  */
 class BaselineProfileGenerator {
     @get:Rule
     val rule = BaselineProfileRule()
 
     @Test
-    fun generate() = rule.collect(packageName = "dev.dhev.nines") {
+    fun generate() = rule.collect(packageName = PACKAGE, includeInStartupProfile = true) {
+        val app = AppDriver(device)
         pressHome()
         startActivityAndWait()
+        app.skipOnboarding()
+        // The rule repeats this block on the same install, so the habits may already be there.
+        if (!device.hasObject(By.textContains(FIRST))) listOf(FIRST, "Read", "Run", "Water", "Sleep").forEach(app::addHabit)
 
-        val addHabitButton = device.wait(Until.findObject(By.desc("Add habit")), 5_000)
-        if (addHabitButton != null) {
-            addHabitButton.click()
-            val nameField = device.wait(Until.findObject(By.text("Name")), 5_000)
-            nameField?.click()
-            device
-                .wait(Until.findObject(By.clazz("android.widget.EditText")), 3_000)
-                ?.text = "Benchmark habit"
-            device
-                .findObject(By.scrollable(true))
-                ?.scrollUntil(Direction.DOWN, Until.findObject(By.text("Add habit")))
-                ?.click()
-            device.waitForIdle()
-        }
+        app.find(By.desc("Mark $FIRST complete"), "The check-off button").click()
+        app.find(By.desc("Mark $FIRST incomplete"), "The checked button").click()
+        app.swipeUp()
+        app.swipeDown()
 
-        val habitRow = device.wait(Until.findObject(By.textContains("Benchmark habit")), 5_000)
-        habitRow?.click()
-        device.wait(Until.hasObject(By.text("Mark today done")), 5_000)
-        device.waitForIdle()
+        app.find(By.textContains(FIRST), "The habit row").click()
+        app.find(By.text("Mark today done"), "The habit page")
+        app.swipeUp()
+        app.swipeDown()
+        app.back()
 
-        device.pressBack()
-        device.wait(Until.hasObject(By.desc("Add habit")), 5_000)
-        device.waitForIdle()
+        app.find(By.desc("Settings"), "The settings button").click()
+        app.find(By.text("Appearance"), "Settings").click()
+        app.find(By.text("Nines palettes"), "Appearance")
+        app.back()
+        app.find(By.text("Archived habits"), "Settings again")
+        app.back()
+        app.find(By.desc("Add habit"), "The habit list again")
+    }
+
+    private companion object {
+        const val FIRST = "Meditate"
     }
 }
