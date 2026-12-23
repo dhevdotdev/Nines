@@ -111,6 +111,8 @@ class ChangesFileCodecTest {
             """{"format":"nines-changes","version":1}""",
             """{"format":"nines-changes","version":1,"changes":[1]}""",
             changesFile(good).dropLast(3),
+            changesFile(good) + "}",
+            """{"format":"nines-changes","version":1,"changes":[],"x":${"[".repeat(100_000)}${"]".repeat(100_000)}}""",
             changesFile("""{"action":"archiveHabit","uuid":"h"}"""),
             changesFile("""{"id":7,"action":"archiveHabit","uuid":"h"}"""),
             changesFile("""{"id":"${"x".repeat(65)}","action":"archiveHabit","uuid":"h"}"""),

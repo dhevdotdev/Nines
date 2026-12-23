@@ -75,9 +75,9 @@ Nines looks for changes when you open it, when you tap **Sync now** and about on
 - Changes apply in the order listed.
 - `from` is what you expect the phone to have at that point, after your own earlier changes in the file. If the phone has something else, it keeps its value and skips the change.
 - Leaving out `from` means you expect nothing there. A `setEntry` without `from` can fill an empty day but never replace one.
-- If the phone already has what you ask for, the change counts as applied.
+- If the phone already has what you ask for, the change counts as applied. `addHabit` is the exception: it is skipped with `HABIT_EXISTS`.
 - A mistake skips only the change it is in.
-- Text can be up to 1,000 characters.
+- Text can be up to 1,000 characters, and the file up to 1 MB.
 
 Fields have the same names and values as in the habits file. Nines ignores fields it doesn't use, so you can copy an Entry or Schedule from there into `from`.
 
@@ -93,7 +93,7 @@ Records a day. `date` can't be in the future or before the day the Habit was cre
 
 ### clearEntry
 
-Removes what is recorded on a day. If one read brings more than 10 of these, Nines holds every new change in the file and asks the user first.
+Removes what is recorded on a day. If one read brings more than 10 of these, Nines holds every new change in the file and asks the user first. Those clears stay held until the user answers, even if you split them into smaller batches. Removing them from the file withdraws them.
 
 ### addHabit
 
@@ -141,7 +141,7 @@ Once Nines reads a changes file, the habits file has a `changes` object:
 }
 ```
 
-`applied` and `skipped` list every handled change that is still in your file, and the ones handled in the last 30 days. The phone remembers every `id` for good. A phone restored from the habits file knows only the listed ones, but `from` still stops an older change from replacing a newer value.
+`applied` and `skipped` list every handled change that was in your file at the last read, and the ones handled in the last 30 days. The phone remembers every `id` for good. A phone restored from the habits file knows only the listed ones, so remove handled changes from your file. If an older one is still there, `from` stops it from replacing or clearing a newer value or a Habit's details. Nothing stops an old `archiveHabit`, `restoreHabit` or `addHabit`, or a `setEntry` that fills an empty day.
 
 `waiting` lists changes held until the user answers, with the reason `ASKING_USER`.
 
@@ -159,5 +159,5 @@ Once Nines reads a changes file, the habits file has a `changes` object:
 `fileProblem` is set when Nines applied nothing from the file, and is null again after a good read:
 
 - `CANNOT_OPEN`: two reads in a row failed to open the file. It may have been moved or deleted, or the app that stores it can't reach it. If it lasts, the user has to choose the file again.
-- `NOT_READABLE`: two reads in a row found broken JSON, a change without a usable `id`, or the same `id` twice.
+- `NOT_READABLE`: two reads in a row found broken JSON, text after its end, a file over 1 MB, a change without a usable `id`, or the same `id` twice.
 - `NEWER_VERSION`: `version` is higher than this Nines knows.

@@ -87,6 +87,7 @@ import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -108,6 +109,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import dev.dhev.nines.data.HabitDetails
+import dev.dhev.nines.data.HabitEdit
 import dev.dhev.nines.data.local.entity.HabitType
 import dev.dhev.nines.data.local.entity.TargetKind
 import dev.dhev.nines.ui.theme.HabitColors
@@ -135,13 +138,7 @@ fun AddHabitSheet(
     onDismiss: () -> Unit,
 ) {
     var name by remember { mutableStateOf(editing?.name ?: "") }
-    var selectedColorIndex by remember {
-        mutableStateOf(
-            editing?.let { target -> HabitPalette.seeds.indexOfFirst { it.toArgb() == target.color } }
-                ?.takeIf { it >= 0 } ?: 0,
-        )
-    }
-    val selectedColor = HabitPalette.seeds[selectedColorIndex]
+    var selectedColor by remember { mutableIntStateOf(editing?.color ?: HabitPalette.seeds.first().toArgb()) }
     var selectedIcon by remember { mutableStateOf(editing?.iconKey ?: HabitIcons.default) }
     var selectedBackground by remember {
         mutableStateOf(CardBackgroundStyle.fromKey(editing?.backgroundStyleKey))
@@ -162,6 +159,20 @@ fun AddHabitSheet(
     val keyboardController = LocalSoftwareKeyboardController.current
     val haptics = LocalHapticFeedback.current
 
+    fun details() = HabitDetails(
+        name = name.trim(),
+        color = selectedColor,
+        iconKey = selectedIcon,
+        backgroundStyleKey = selectedBackground.key.takeIf { selectedBackground != CardBackgroundStyle.NONE },
+        unit = unit.ifBlank { null },
+        frequency = when (frequencyType) {
+            FrequencyType.DAILY -> HabitDetails.Frequency(1, 1)
+            FrequencyType.TIMES_PER_WEEK -> HabitDetails.Frequency(timesPerWeek, 7)
+            FrequencyType.EVERY_N_DAYS -> HabitDetails.Frequency(1, everyNDays)
+        },
+        target = if (type == HabitType.NUMERICAL) HabitDetails.Target(targetText.toDoubleOrNull(), targetKind) else HabitDetails.Target(null, null),
+    )
+    val untouched = remember { details() }
     val canSubmit = name.isNotBlank() && (type == HabitType.BOOLEAN || targetText.toDoubleOrNull() != null)
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
@@ -342,7 +353,7 @@ fun AddHabitSheet(
             ) {
                 HabitPalette.seeds.forEachIndexed { index, seed ->
                     val previewColor = paletteColors[index].accent
-                    val selected = index == selectedColorIndex
+                    val selected = seed.toArgb() == selectedColor
                     val scale = if (selected) 1.1f else 1f
                     val borderWidth = if (selected) 3.dp else 0.dp
                     Box(
@@ -364,14 +375,14 @@ fun AddHabitSheet(
                                 indication = null,
                             ) {
                                 haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                selectedColorIndex = index
+                                selectedColor = seed.toArgb()
                             },
                     )
                 }
             }
 
             val iconPreviewColor by animateColorAsState(
-                targetValue = paletteColors[selectedColorIndex].accent,
+                targetValue = rememberHabitColors(Color(selectedColor)).accent,
                 animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
                 label = "iconPreviewColor",
             )
@@ -485,40 +496,26 @@ fun AddHabitSheet(
             Button(
                 onClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                    val (numerator, denominator) = when (frequencyType) {
-                        FrequencyType.DAILY -> 1 to 1
-                        FrequencyType.TIMES_PER_WEEK -> timesPerWeek to 7
-                        FrequencyType.EVERY_N_DAYS -> 1 to everyNDays
-                    }
-                    val targetValue = if (type == HabitType.NUMERICAL) targetText.toDoubleOrNull() else null
-                    val effectiveTargetKind = if (type == HabitType.NUMERICAL) targetKind else null
+                    val details = details()
                     onConfirm(
                         if (editing != null) {
                             HabitsAction.UpdateHabit(
                                 habitId = editing.id,
-                                name = name.trim(),
-                                color = selectedColor.toArgb(),
-                                iconKey = selectedIcon,
-                                backgroundStyleKey = selectedBackground.key.takeIf { selectedBackground != CardBackgroundStyle.NONE },
-                                targetNumerator = numerator,
-                                targetDenominator = denominator,
-                                targetValue = targetValue,
-                                targetKind = effectiveTargetKind,
-                                unit = unit.ifBlank { null },
+                                edit = HabitEdit(before = untouched, after = details),
                                 reminderTime = reminderTime,
                             )
                         } else {
                             HabitsAction.CreateHabit(
-                                name = name.trim(),
-                                color = selectedColor.toArgb(),
-                                iconKey = selectedIcon,
-                                backgroundStyleKey = selectedBackground.key.takeIf { selectedBackground != CardBackgroundStyle.NONE },
+                                name = details.name,
+                                color = details.color,
+                                iconKey = details.iconKey,
+                                backgroundStyleKey = details.backgroundStyleKey,
                                 type = type,
-                                targetNumerator = numerator,
-                                targetDenominator = denominator,
-                                targetValue = targetValue,
-                                targetKind = effectiveTargetKind,
-                                unit = unit.ifBlank { null },
+                                targetNumerator = details.frequency.numerator,
+                                targetDenominator = details.frequency.denominator,
+                                targetValue = details.target.value,
+                                targetKind = details.target.kind,
+                                unit = details.unit,
                                 reminderTime = reminderTime,
                             )
                         },

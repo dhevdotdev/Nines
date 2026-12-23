@@ -38,5 +38,5 @@ private fun decodeHandled(change: JSONObject) = ChangeEntity(
     skipReason = if (change.has("reason")) SkipReason.valueOf(change.getString("reason")) else null,
     detail = if (change.has("detail")) change.getString("detail") else null,
     found = change.optJSONObject("found")?.toString(),
-    inFile = false,
+    inFile = true,
 )

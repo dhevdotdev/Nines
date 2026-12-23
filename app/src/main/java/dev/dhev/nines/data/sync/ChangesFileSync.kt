@@ -1,7 +1,9 @@
 package dev.dhev.nines.data.sync
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.io.IOException
 
 enum class StartReading { STARTED, NOT_CHANGES, NEWER_VERSION, CANNOT_OPEN }
@@ -20,9 +22,9 @@ class ChangesFileSync(
 ) {
     private val mutex = Mutex()
 
-    suspend fun start(document: String): StartReading = mutex.withLock {
+    suspend fun start(document: String): StartReading = alone {
         val result = try {
-            when (codec.decode(documents.read(document))) {
+            when (codec.decode(documents.read(document, ChangesFileCodec.MAX_BYTES))) {
                 is ChangesFileContents.Readable -> StartReading.STARTED
                 ChangesFileContents.NewerVersion -> StartReading.NEWER_VERSION
                 ChangesFileContents.Unreadable -> StartReading.NOT_CHANGES
@@ -39,28 +41,29 @@ class ChangesFileSync(
         } catch (_: IOException) {
             return StartReading.CANNOT_OPEN
         }
-        val previous = store.current()?.document
-        if (previous != null && previous != document) documents.releaseAccess(previous)
+        val previous = store.current()
+        if (previous != null && previous.document != document) documents.releaseAccess(previous.document)
         val label = documents.label(document)
-        store.set(ChangesFileLink(document = document, name = label.name, storageApp = label.storageApp))
+        store.set(ChangesFileLink(document = document, name = label.name, storageApp = label.storageApp, held = previous?.held.orEmpty()))
         readAndSave()
         return StartReading.STARTED
     }
 
     /** Leaves the file and everything already applied as they are. */
-    suspend fun stop() = mutex.withLock {
-        val link = store.current() ?: return@withLock
+    suspend fun stop() = alone {
+        val link = store.current() ?: return@alone
         documents.releaseAccess(link.document)
         store.clear()
-        applier.unhandled(emptyList())
         habitsFile.save()
     }
 
     /** Applies new changes, then saves the habits file if anything changed. Safe to call at any time. */
-    suspend fun sync(): SaveResult = mutex.withLock { readAndSave() }
+    suspend fun sync(): SaveResult = alone { readAndSave() }
 
-    /** The user's answer about clearing the Entries that made Nines wait. Other changes apply either way. */
-    suspend fun answer(clear: Boolean): SaveResult = mutex.withLock { readAndSave(clear) }
+    /** The user's answer about the clears that made Nines wait. Other changes apply either way. */
+    suspend fun answer(clear: Boolean): SaveResult = alone { readAndSave(clear) }
+
+    private suspend fun <T> alone(block: suspend () -> T): T = withContext(Dispatchers.Default) { mutex.withLock { block() } }
 
     private suspend fun readAndSave(clear: Boolean? = null): SaveResult {
         val link = store.current()
@@ -79,32 +82,52 @@ class ChangesFileSync(
 
     private suspend fun read(link: ChangesFileLink, clear: Boolean?): ChangesFileLink {
         val contents = try {
-            codec.decode(documents.read(link.document))
+            codec.decode(documents.read(link.document, ChangesFileCodec.MAX_BYTES))
         } catch (_: IOException) {
-            return link.afterFailedRead(ChangesFileProblem.CANNOT_OPEN)
+            null
         }
+        val listed = (contents as? ChangesFileContents.Readable)?.changes.orEmpty()
+        val answered = if (clear == false) keepDays(link, listed) else link
         return when (contents) {
-            is ChangesFileContents.Readable -> handle(link, contents.changes, clear)
-            ChangesFileContents.NewerVersion -> link.copy(problem = ChangesFileProblem.NEWER_VERSION, lastReadFailed = false)
-            ChangesFileContents.Unreadable -> link.afterFailedRead(ChangesFileProblem.NOT_READABLE)
+            is ChangesFileContents.Readable -> handle(answered, listed, agreed = clear == true)
+            ChangesFileContents.NewerVersion -> answered.copy(problem = ChangesFileProblem.NEWER_VERSION, lastReadFailed = false)
+            ChangesFileContents.Unreadable -> answered.afterFailedRead(ChangesFileProblem.NOT_READABLE)
+            null -> answered.afterFailedRead(ChangesFileProblem.CANNOT_OPEN)
         }
     }
 
-    private suspend fun handle(link: ChangesFileLink, listed: List<Change>, clear: Boolean?): ChangesFileLink {
-        val new = applier.unhandled(listed)
-        val clears = new.filter { it.request is ChangeRequest.ClearEntry }
-        val (answered, unanswered) = clears.partition { clear != null && it.id in link.waiting }
-        val readable = link.copy(problem = null, lastReadFailed = false, waiting = emptyList(), clearsWaiting = 0)
-        if (unanswered.size > MAX_CLEARS) return readable.copy(waiting = new.map { it.id }, clearsWaiting = clears.size)
-        val declined = if (clear == false) answered else emptyList()
-        applier.decline(declined)
-        (new - declined.toSet()).forEach { applier.apply(it) }
-        return readable
+    private suspend fun keepDays(link: ChangesFileLink, listed: List<Change>): ChangesFileLink {
+        applier.decline(link.held, listed)
+        return link.copy(held = emptySet(), waiting = emptyList(), clearsWaiting = 0)
     }
 
-    private companion object {
-        const val MAX_CLEARS = 10
+    /** Saves first when there is something new, which finds out if the phone was emptied or replaced since the last save. */
+    private suspend fun handle(link: ChangesFileLink, listed: List<Change>, agreed: Boolean): ChangesFileLink {
+        val new = applier.unhandled(listed)
+        if (new.isNotEmpty()) {
+            habitsFile.save()
+            if (!canReport()) return link
+        }
+        val settled = link.settle(new, agreed)
+        if (settled.waiting.isEmpty()) new.forEach { applier.apply(it) }
+        return settled
     }
+}
+
+private const val MAX_CLEARS = 10
+
+/** Decides whether [new] changes can apply or have to wait. When the user [agreed], that covers only the clears they were asked about. */
+private fun ChangesFileLink.settle(new: List<Change>, agreed: Boolean): ChangesFileLink {
+    val clears = new.filter { it.request is ChangeRequest.ClearEntry }.map { it.id }.toSet()
+    val unanswered = if (agreed) clears - waiting.toSet() else clears
+    val mustAsk = unanswered.size > MAX_CLEARS || unanswered.any { it in held }
+    return copy(
+        problem = null,
+        lastReadFailed = false,
+        held = if (mustAsk) held + clears else held - clears,
+        waiting = if (mustAsk) new.map { it.id } else emptyList(),
+        clearsWaiting = if (mustAsk) clears.size else 0,
+    )
 }
 
 /** One failed read can be a copy still on its way, so only a second in a row is a problem. */

@@ -1,6 +1,11 @@
 package dev.dhev.nines.data.sync
 
 import android.app.Application
+import dev.dhev.nines.data.HabitDetails
+import dev.dhev.nines.data.HabitEdit
+import dev.dhev.nines.data.HabitRepository
+import dev.dhev.nines.data.local.EntryDao
+import dev.dhev.nines.data.local.RoomTransactions
 import dev.dhev.nines.data.local.entity.ChangeEntity
 import dev.dhev.nines.data.local.entity.EntryEntity
 import dev.dhev.nines.data.local.entity.EntryState
@@ -8,7 +13,12 @@ import dev.dhev.nines.data.local.entity.HabitEntity
 import dev.dhev.nines.data.local.entity.HabitType
 import dev.dhev.nines.data.local.entity.SkipReason
 import dev.dhev.nines.data.local.entity.TargetKind
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -344,6 +354,68 @@ class ChangesFileSyncTest {
     }
 
     @Test
+    fun `held days stay held while an older copy lists fewer of them`() = runBlocking {
+        val clears = clearing(logDays(15))
+        send(*clears)
+        send(*clears.take(8).toTypedArray())
+        assertEquals(15, daysLogged())
+        assertEquals(8, phone.changesStore.current()?.clearsWaiting)
+
+        send(*clears)
+        assertEquals(15, daysLogged())
+        assertEquals(15, phone.changesStore.current()?.clearsWaiting)
+    }
+
+    @Test
+    fun `keeping the days covers the ones an older copy leaves out`() = runBlocking {
+        val clears = clearing(logDays(15))
+        send(*clears)
+        documents.files[CHANGES] = changesFile(*clears.take(8).toTypedArray())
+        phone.changes.answer(clear = false)
+
+        send(*clears)
+        assertEquals(15, daysLogged())
+        assertEquals(15, reported("skipped").size)
+    }
+
+    @Test
+    fun `keeping the days works while the file can't be read`() = runBlocking {
+        val clears = clearing(logDays(11))
+        send(*clears)
+        documents.files -= CHANGES
+        phone.changes.answer(clear = false)
+        assertEquals(0, phone.changesStore.current()?.clearsWaiting)
+
+        send(*clears)
+        assertEquals(11, daysLogged())
+    }
+
+    @Test
+    fun `clearing the days covers only the ones still listed`() = runBlocking {
+        val clears = clearing(logDays(15))
+        send(*clears)
+        documents.files[CHANGES] = changesFile(*clears.take(8).toTypedArray())
+        phone.changes.answer(clear = true)
+        assertEquals(7, daysLogged())
+
+        send(*clears)
+        assertEquals(7, daysLogged())
+        assertEquals(7, phone.changesStore.current()?.clearsWaiting)
+    }
+
+    @Test
+    fun `a withdrawn batch stops the question and holds nothing else back`() = runBlocking {
+        val days = logDays(12)
+        send(*clearing(days.take(11)))
+
+        send(setEntry("log", read, """{"numericValue":5}"""), *clearing(days.takeLast(1)))
+
+        assertEquals(0, phone.changesStore.current()?.clearsWaiting)
+        assertEquals(5.0, entry(read)?.numericValue)
+        assertEquals(11, daysLogged())
+    }
+
+    @Test
     fun `an answer covers only the days it was asked about`() = runBlocking {
         val days = logDays(22)
         send(*clearing(days.take(11)))
@@ -416,6 +488,88 @@ class ChangesFileSyncTest {
         } finally {
             other.close()
         }
+    }
+
+    @Test
+    fun `a phone that was replaced since its last save applies nothing`() = runBlocking {
+        val other = Phone(folder.newFolder(), documents, clock)
+        try {
+            clock.advance(Duration.ofMinutes(1))
+            other.sync.start(HABITS)
+
+            send(setEntry("a", run, """{"state":"COMPLETED"}"""))
+
+            assertNull(entry(run))
+            assertEquals(HabitsFileProblem.OTHER_PHONE, phone.link().problem)
+        } finally {
+            other.close()
+        }
+    }
+
+    @Test
+    fun `an emptied phone applies nothing, and the habits file keeps its history`() = runBlocking {
+        send(addHabit("a"))
+        phone.db.clearAllTables()
+
+        phone.changes.sync()
+
+        assertEquals(emptyList<String>(), phone.names())
+        assertEquals(HabitsFileProblem.HABITS_GONE, phone.link().problem)
+        val file = (HabitsFileCodec.decode(documents.files.getValue(HABITS)) as HabitsFileContents.Readable).file
+        assertEquals(listOf("Read", "Run", "Stretch"), file.habits.map { it.name })
+    }
+
+    @Test
+    fun `an old change doesn't apply again after stopping and moving to another phone`() = runBlocking {
+        send(onHabit("a", "archiveHabit", run.uuid))
+        phone.habits.restoreHabit(run.id)
+        clock.advance(Duration.ofDays(40))
+        phone.changes.sync()
+        phone.changes.stop()
+        val other = Phone(folder.newFolder(), documents, clock)
+        try {
+            val picked = other.sync.inspect(HABITS) as PickedFile.HasHabits
+            other.sync.restoreAndStart(HABITS, picked.file)
+            assertEquals(listOf("a"), reported("applied"))
+            other.changes.start(CHANGES)
+
+            assertNull(other.db.habitDao().getByUuid(run.uuid)?.archivedAt)
+        } finally {
+            other.close()
+        }
+    }
+
+    @Test
+    fun `a change that arrives during a tap sees the tap`() = runBlocking {
+        phone.habits.setNumericEntry(read.id, today, 12.0)
+        documents.files[CHANGES] = changesFile(setEntry("a", read, """{"numericValue":25}""", from = """{"numericValue":12}"""))
+        val entries = phone.db.entryDao()
+        var sync: Job? = null
+        val interrupted = object : EntryDao by entries {
+            override suspend fun entryOn(habitId: Long, date: LocalDate): EntryEntity? = entries.entryOn(habitId, date).also {
+                if (sync == null) {
+                    sync = CoroutineScope(Dispatchers.IO).launch { phone.changes.sync() }
+                    withTimeoutOrNull(500) { sync?.join() }
+                }
+            }
+        }
+
+        HabitRepository(phone.db.habitDao(), phone.db.scheduleVersionDao(), interrupted, RoomTransactions(phone.db), clock).incrementNumericEntry(read.id, today, 1.0)
+        sync?.join()
+
+        assertEquals(SkipReason.DIFFERENT_VALUE, handled("a")?.skipReason)
+        assertEquals(13.0, entry(read)?.numericValue)
+    }
+
+    @Test
+    fun `an edit saved on the phone keeps what a change set while it was open`() = runBlocking {
+        val before = HabitDetails("Read", color = -2, iconKey = "book", unit = "pages", target = HabitDetails.Target(20.0, TargetKind.AT_LEAST))
+        send(edit("a", read, """"name":{"from":"Read","to":"Read books"},"color":{"from":-2,"to":-3}"""))
+
+        phone.habits.updateHabit(read.id, HabitEdit(before, before.copy(iconKey = "run", color = -4))::onto)
+
+        assertEquals(read.copy(name = "Read books", iconKey = "run", color = -4), habit(read.id))
+        assertEquals(1, phone.db.scheduleVersionDao().getVersions(read.id).size)
     }
 
     @Test

@@ -5,6 +5,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.dhev.nines.data.local.NinesDatabase
+import dev.dhev.nines.data.local.RoomTransactions
 import dev.dhev.nines.data.local.entity.EntryEntity
 import dev.dhev.nines.data.local.entity.EntryState
 import dev.dhev.nines.data.local.entity.HabitType
@@ -41,6 +42,7 @@ class HabitRepositoryRoomTest {
             database.habitDao(),
             database.scheduleVersionDao(),
             database.entryDao(),
+            RoomTransactions(database),
             clock = Clock.fixed(Instant.parse("2026-08-01T00:00:00Z"), ZoneOffset.UTC),
         )
     }

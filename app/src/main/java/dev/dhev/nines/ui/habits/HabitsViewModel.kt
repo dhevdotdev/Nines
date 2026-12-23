@@ -125,18 +125,7 @@ class HabitsViewModel(
             }
 
             is HabitsAction.UpdateHabit -> viewModelScope.launch {
-                repository.updateHabit(
-                    habitId = action.habitId,
-                    name = action.name,
-                    color = action.color,
-                    iconKey = action.iconKey,
-                    backgroundStyleKey = action.backgroundStyleKey,
-                    unit = action.unit,
-                    targetNumerator = action.targetNumerator,
-                    targetDenominator = action.targetDenominator,
-                    targetValue = action.targetValue,
-                    targetKind = action.targetKind,
-                )
+                repository.updateHabit(action.habitId, action.edit::onto)
                 reminders.configure(action.habitId, action.reminderTime)
             }
 

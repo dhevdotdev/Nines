@@ -126,7 +126,9 @@ class HabitsFileSync(
     }
 
     private suspend fun checkAndSave(link: HabitsFileLink): SaveResult {
-        val phone = contents(link)
+        // The report comes first. If a change applies in between, readers see its result before they are told of it.
+        val changes = reports.report()
+        val phone = HabitsFile(link.writer, clock.instant(), backup.export().habits, changes)
         val lastSave = link.lastSave ?: return replace(link, phone)
         val found = link.compareWith(documents.read(link.document, HabitsFileCodec.MAX_BYTES), lastSave)
         val readable = link.copy(unreadableSince = null)
@@ -176,12 +178,6 @@ class HabitsFileSync(
             ),
         )
         SaveResult.SAVED
-    }
-
-    /** The report comes first. If a change applies in between, readers see its result before they are told of it. */
-    private suspend fun contents(link: HabitsFileLink): HabitsFile {
-        val changes = reports.report()
-        return HabitsFile(link.writer, clock.instant(), backup.export().habits, changes)
     }
 }
 

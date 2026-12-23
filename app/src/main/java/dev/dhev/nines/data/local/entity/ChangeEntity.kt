@@ -48,6 +48,6 @@ data class ChangeEntity(
     val numericValue: Double? = null,
     val unit: String? = null,
     val editedFields: String? = null,
-    /** Whether the changes file still listed it at the last read. */
+    /** False once a read of the changes file no longer lists it. */
     val inFile: Boolean,
 )

@@ -1,5 +1,6 @@
 package dev.dhev.nines.ui.habits
 
+import dev.dhev.nines.data.HabitEdit
 import dev.dhev.nines.data.local.entity.HabitType
 import dev.dhev.nines.data.local.entity.TargetKind
 import dev.dhev.nines.scoring.StreakRun
@@ -76,15 +77,7 @@ sealed interface HabitDetailAction {
     ) : HabitDetailAction
 
     data class Update(
-        val name: String,
-        val color: Int,
-        val iconKey: String,
-        val backgroundStyleKey: String?,
-        val targetNumerator: Int,
-        val targetDenominator: Int,
-        val targetValue: Double?,
-        val targetKind: TargetKind?,
-        val unit: String?,
+        val edit: HabitEdit,
     ) : HabitDetailAction
 
     data object Delete : HabitDetailAction

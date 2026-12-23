@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -22,7 +23,9 @@ data class ChangesFileLink(
     val storageApp: String? = null,
     val problem: ChangesFileProblem? = null,
     val lastReadFailed: Boolean = false,
-    /** Ids of the changes held back until the user agrees to clear [clearsWaiting] Entries. */
+    /** Ids of clears no user has answered for yet. They stay here even while an older copy of the file leaves them out. */
+    val held: Set<String> = emptySet(),
+    /** Ids of the listed changes that wait until the user answers about the [clearsWaiting] clears among them. */
     val waiting: List<String> = emptyList(),
     val clearsWaiting: Int = 0,
 )
@@ -42,6 +45,7 @@ class ChangesFileStore(
             link.storageApp?.let { stored[storageAppKey] = it }
             link.problem?.let { stored[problemKey] = it.name }
             stored[lastReadFailedKey] = link.lastReadFailed
+            stored[heldKey] = link.held
             stored[waitingKey] = JSONArray(link.waiting).toString()
             stored[clearsWaitingKey] = link.clearsWaiting
         }
@@ -59,6 +63,7 @@ class ChangesFileStore(
             storageApp = stored[storageAppKey],
             problem = stored[problemKey]?.let { name -> ChangesFileProblem.entries.find { it.name == name } },
             lastReadFailed = stored[lastReadFailedKey] ?: false,
+            held = stored[heldKey].orEmpty(),
             waiting = List(waiting.length()) { waiting.getString(it) },
             clearsWaiting = stored[clearsWaitingKey] ?: 0,
         )
@@ -70,6 +75,7 @@ class ChangesFileStore(
         val storageAppKey = stringPreferencesKey("storage_app")
         val problemKey = stringPreferencesKey("problem")
         val lastReadFailedKey = booleanPreferencesKey("last_read_failed")
+        val heldKey = stringSetPreferencesKey("held")
         val waitingKey = stringPreferencesKey("waiting")
         val clearsWaitingKey = intPreferencesKey("clears_waiting")
     }

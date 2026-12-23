@@ -4,6 +4,7 @@ import dev.dhev.nines.data.local.EntryDao
 import dev.dhev.nines.data.local.HabitDao
 import dev.dhev.nines.data.local.ReminderDao
 import dev.dhev.nines.data.local.ScheduleVersionDao
+import dev.dhev.nines.data.local.Transactions
 import dev.dhev.nines.data.local.entity.EntryEntity
 import dev.dhev.nines.data.local.entity.HabitEntity
 import dev.dhev.nines.data.local.entity.ReminderEntity
@@ -130,4 +131,8 @@ internal class FakeReminderDao(
     override suspend fun delete(habitId: Long) {
         reminders.value = reminders.value.filterNot { it.habitId == habitId }
     }
+}
+
+internal object NoTransactions : Transactions {
+    override suspend fun <T> run(block: suspend () -> T): T = block()
 }

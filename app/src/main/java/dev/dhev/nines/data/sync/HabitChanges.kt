@@ -1,5 +1,6 @@
 package dev.dhev.nines.data.sync
 
+import dev.dhev.nines.data.HabitDetails
 import dev.dhev.nines.data.HabitRepository
 import dev.dhev.nines.data.local.NinesDatabase
 import dev.dhev.nines.data.local.entity.EntryEntity
@@ -107,18 +108,17 @@ internal class HabitChanges(
             plan.conflicts != null -> Outcome.Skipped(SkipReason.DIFFERENT_VALUE, found = plan.conflicts)
 
             else -> {
-                habits.updateHabit(
-                    habitId = habit.id,
-                    name = plan.name,
-                    color = plan.color,
-                    iconKey = plan.iconKey,
-                    backgroundStyleKey = plan.backgroundStyleKey,
-                    unit = plan.unit,
-                    targetNumerator = schedule.targetNumerator,
-                    targetDenominator = schedule.targetDenominator,
-                    targetValue = schedule.targetValue,
-                    targetKind = schedule.targetKind,
-                )
+                habits.updateHabit(habit.id) {
+                    HabitDetails(
+                        name = plan.name,
+                        color = plan.color,
+                        iconKey = plan.iconKey,
+                        backgroundStyleKey = plan.backgroundStyleKey,
+                        unit = plan.unit,
+                        frequency = HabitDetails.Frequency(schedule.targetNumerator, schedule.targetDenominator),
+                        target = HabitDetails.Target(schedule.targetValue, schedule.targetKind),
+                    )
+                }
                 Outcome.Applied
             }
         }

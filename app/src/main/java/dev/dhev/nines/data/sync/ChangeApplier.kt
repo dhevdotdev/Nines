@@ -3,6 +3,7 @@ package dev.dhev.nines.data.sync
 import androidx.room.withTransaction
 import dev.dhev.nines.data.HabitRepository
 import dev.dhev.nines.data.local.NinesDatabase
+import dev.dhev.nines.data.local.entity.ChangeAction
 import dev.dhev.nines.data.local.entity.ChangeEntity
 import dev.dhev.nines.data.local.entity.HabitEntity
 import dev.dhev.nines.data.local.entity.SkipReason
@@ -32,9 +33,15 @@ class ChangeApplier(
         listed.filter { it.id !in handled }
     }
 
-    /** All at once, so a restart can't leave some of them to be applied later. */
-    suspend fun decline(declined: List<Change>) = database.withTransaction {
-        declined.forEach { record(it, habitOf(it), Outcome.Skipped(SkipReason.DECLINED)) }
+    /**
+     * Declines the clears in [ids], including those missing from [listed]. All at once, so a restart
+     * can't leave some of them to be applied later.
+     */
+    suspend fun decline(ids: Set<String>, listed: List<Change>) = database.withTransaction {
+        val open = ids - changes.ids().toSet()
+        val (known, missing) = open.partition { id -> listed.any { it.id == id } }
+        listed.filter { it.id in known }.forEach { record(it, habitOf(it), Outcome.Skipped(SkipReason.DECLINED)) }
+        changes.insertMissing(missing.map { ChangeEntity(it, now(), SkipReason.DECLINED, action = ChangeAction.CLEAR_ENTRY, inFile = false) })
     }
 
     suspend fun apply(change: Change) = withContext(NonCancellable) {
@@ -57,7 +64,7 @@ class ChangeApplier(
         changes.insert(
             ChangeEntity(
                 id = change.id,
-                handledAt = Instant.ofEpochMilli(clock.millis()),
+                handledAt = now(),
                 skipReason = skipped?.reason,
                 detail = skipped?.detail,
                 found = skipped?.found,
@@ -72,6 +79,8 @@ class ChangeApplier(
             ),
         )
     }
+
+    private fun now(): Instant = Instant.ofEpochMilli(clock.millis())
 
     private suspend fun updateReminder(habitId: Long, request: ChangeRequest) = when (request) {
         ChangeRequest.ArchiveHabit -> reminders.onArchived(habitId)

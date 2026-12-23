@@ -73,18 +73,7 @@ class HabitDetailViewModel(
             }
 
             is HabitDetailAction.Update -> viewModelScope.launch {
-                repository.updateHabit(
-                    habitId = habitId,
-                    name = action.name,
-                    color = action.color,
-                    iconKey = action.iconKey,
-                    backgroundStyleKey = action.backgroundStyleKey,
-                    unit = action.unit,
-                    targetNumerator = action.targetNumerator,
-                    targetDenominator = action.targetDenominator,
-                    targetValue = action.targetValue,
-                    targetKind = action.targetKind,
-                )
+                repository.updateHabit(habitId, action.edit::onto)
             }
 
             is HabitDetailAction.Delete -> viewModelScope.launch {

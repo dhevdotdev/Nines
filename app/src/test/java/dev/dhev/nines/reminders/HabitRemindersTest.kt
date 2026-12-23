@@ -4,6 +4,7 @@ import dev.dhev.nines.FakeEntryDao
 import dev.dhev.nines.FakeHabitDao
 import dev.dhev.nines.FakeReminderDao
 import dev.dhev.nines.FakeScheduleDao
+import dev.dhev.nines.NoTransactions
 import dev.dhev.nines.data.HabitRepository
 import dev.dhev.nines.data.ReminderRepository
 import dev.dhev.nines.data.local.entity.EntryEntity
@@ -53,6 +54,7 @@ class HabitRemindersTest {
                 FakeHabitDao(MutableStateFlow(habit)),
                 FakeScheduleDao(MutableStateFlow(emptyList())),
                 FakeEntryDao(entries),
+                NoTransactions,
                 clock,
             ),
             alarms = alarms,

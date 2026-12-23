@@ -8,6 +8,7 @@ import androidx.test.core.app.ApplicationProvider
 import dev.dhev.nines.data.HabitRepository
 import dev.dhev.nines.data.backup.BackupRepository
 import dev.dhev.nines.data.local.NinesDatabase
+import dev.dhev.nines.data.local.RoomTransactions
 import dev.dhev.nines.data.local.entity.HabitType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -60,7 +61,7 @@ class DataBackupViewModelTest {
 
     @Test
     fun `export writes the file then import reports nothing new`() = runTest(dispatcher) {
-        HabitRepository(db.habitDao(), db.scheduleVersionDao(), db.entryDao())
+        HabitRepository(db.habitDao(), db.scheduleVersionDao(), db.entryDao(), RoomTransactions(db))
             .createHabit("Meditate", HabitType.BOOLEAN, color = 1, iconKey = "meditate")
 
         viewModel.exportTo(Uri.fromFile(file))

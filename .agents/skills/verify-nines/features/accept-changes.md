@@ -14,7 +14,7 @@ Write the file with `adb shell`, in the device's own `Documents` folder. Take ea
 2. Tap the row. The list says what was applied and why the rest was skipped.
 3. Add a change whose `from` is wrong, then tap `Sync now`. The Entry stays, and the habits file lists the change under `skipped` with what it `found`.
 4. Leave the app, add a change, and run the job with `adb shell cmd jobscheduler run -f dev.dhev.nines 1900000000`.
-5. Clear more than 10 days. Nothing changes until you answer `Clear 11 days?`.
+5. Clear more than 10 days. Nothing changes until you answer `Clear 11 days?`. Shorten the list to 5 and sync: the question stays, now for 5 days.
 6. Mark a Habit with an open Reminder as done. Its notification goes away.
 
 Proof: `select * from changes;` and `select * from entries;` against the `changes` object in the habits file.

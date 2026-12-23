@@ -12,6 +12,8 @@ import dev.dhev.nines.data.ReminderRepository
 import dev.dhev.nines.data.appearancePreferencesStore
 import dev.dhev.nines.data.backup.BackupRepository
 import dev.dhev.nines.data.local.NinesDatabase
+import dev.dhev.nines.data.local.RoomTransactions
+import dev.dhev.nines.data.local.Transactions
 import dev.dhev.nines.data.local.ninesMigrations
 import dev.dhev.nines.data.onboardingCompletionStore
 import dev.dhev.nines.data.reminderPreferencesStore
@@ -68,7 +70,8 @@ val appModule =
         single { get<NinesDatabase>().reminderDao() }
         single { get<NinesDatabase>().changeDao() }
         single<Clock> { PhoneClock }
-        single { HabitRepository(get(), get(), get(), get()) }
+        single<Transactions> { RoomTransactions(get()) }
+        single { HabitRepository(get(), get(), get(), get(), get()) }
         single { ReminderRepository(get()) }
         single { BackupRepository(get(), get(), get(), get(), get()) }
         single<HabitsFileStore> { androidContext().habitsFileStore() }

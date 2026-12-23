@@ -9,6 +9,7 @@ import dev.dhev.nines.data.HabitRepository
 import dev.dhev.nines.data.ReminderRepository
 import dev.dhev.nines.data.backup.BackupRepository
 import dev.dhev.nines.data.local.NinesDatabase
+import dev.dhev.nines.data.local.RoomTransactions
 import dev.dhev.nines.data.local.entity.HabitType
 import dev.dhev.nines.reminders.HabitReminders
 import dev.dhev.nines.reminders.RecordingAlarms
@@ -30,7 +31,7 @@ internal class Phone(folder: File, val documents: FakeDocuments, clock: Clock) {
         .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
         .allowMainThreadQueries()
         .build()
-    val habits = HabitRepository(db.habitDao(), db.scheduleVersionDao(), db.entryDao(), clock)
+    val habits = HabitRepository(db.habitDao(), db.scheduleVersionDao(), db.entryDao(), RoomTransactions(db), clock)
     val backup = BackupRepository(db, db.habitDao(), db.scheduleVersionDao(), db.entryDao(), clock)
     val store = HabitsFileStore(PreferenceDataStoreFactory.create(scope = scope) { File(folder, "link.preferences_pb") })
     val background = RecordingBackground()

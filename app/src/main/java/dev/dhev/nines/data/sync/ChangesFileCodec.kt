@@ -11,7 +11,7 @@ class ChangesFileCodec(looks: HabitLooks) {
     private val habitFields = HabitFieldsReader(looks)
 
     fun decode(text: String): ChangesFileContents = try {
-        val root = JSONObject(text)
+        val root = wholeJsonObject(text)
         val version = root.optInt("version")
         when {
             root.optString("format") != FORMAT || version < 1 -> ChangesFileContents.Unreadable
@@ -87,10 +87,11 @@ class ChangesFileCodec(looks: HabitLooks) {
         return value
     }
 
-    private companion object {
-        const val FORMAT = "nines-changes"
-        const val VERSION = 1
-        const val MAX_ID = 64
+    companion object {
+        const val MAX_BYTES = 1024 * 1024
+        private const val FORMAT = "nines-changes"
+        private const val VERSION = 1
+        private const val MAX_ID = 64
     }
 }
 
