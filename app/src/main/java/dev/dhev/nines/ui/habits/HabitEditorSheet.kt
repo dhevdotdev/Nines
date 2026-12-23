@@ -124,24 +124,6 @@ import java.time.format.DateTimeFormatter
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-private enum class FrequencyType { DAILY, TIMES_PER_WEEK, EVERY_N_DAYS }
-
-private data class FrequencyState(val type: FrequencyType, val timesPerWeek: Int, val everyNDays: Int)
-
-/** Inverts the numerator/denominator encoding the submit button builds, to prefill an edit. */
-private fun frequencyStateFor(editing: HabitListItem?): FrequencyState {
-    if (editing == null) return FrequencyState(FrequencyType.DAILY, 3, 2)
-    val n = editing.targetNumerator
-    val d = editing.targetDenominator
-    return when {
-        n == 1 && d == 1 -> FrequencyState(FrequencyType.DAILY, 3, 2)
-        d == 7 -> FrequencyState(FrequencyType.TIMES_PER_WEEK, n.coerceIn(1, 7), 2)
-        n == 1 -> FrequencyState(FrequencyType.EVERY_N_DAYS, 3, d.coerceIn(2, 30))
-        else -> FrequencyState(FrequencyType.DAILY, 3, 2)
-    }
-}
-private fun formatEditableValue(value: Double): String = if (value == value.toLong().toDouble()) value.toLong().toString() else value.toString()
-
 @Suppress("DEPRECATION") // rememberModalBottomSheetState: flagged replacement has no such function in 1.5.0-alpha25 yet
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -563,49 +545,5 @@ fun AddHabitSheet(
             },
             title = { Text("Reminder time") },
         ) { TimePicker(pickerState) }
-    }
-}
-
-@Composable
-private fun NumberStepper(
-    value: Int,
-    onValueChange: (Int) -> Unit,
-    range: IntRange,
-    modifier: Modifier = Modifier,
-) {
-    val haptics = LocalHapticFeedback.current
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
-    ) {
-        FilledTonalIconButton(
-            onClick = {
-                if (value > range.first) {
-                    haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                    onValueChange(value - 1)
-                }
-            },
-            enabled = value > range.first,
-        ) {
-            Icon(Icons.Filled.Remove, contentDescription = "Decrease")
-        }
-        Text(
-            text = value.toString(),
-            style = MaterialTheme.typography.titleMediumEmphasized,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.widthIn(min = 32.dp),
-        )
-        FilledTonalIconButton(
-            onClick = {
-                if (value < range.last) {
-                    haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                    onValueChange(value + 1)
-                }
-            },
-            enabled = value < range.last,
-        ) {
-            Icon(Icons.Filled.Add, contentDescription = "Increase")
-        }
     }
 }
